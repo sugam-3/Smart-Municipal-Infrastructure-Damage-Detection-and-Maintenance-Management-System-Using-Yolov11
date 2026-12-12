@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Uploaded photos
+backend/uploads/
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+
+# Editor
+.vscode/
