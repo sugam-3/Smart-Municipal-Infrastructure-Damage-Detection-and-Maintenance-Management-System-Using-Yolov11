@@ -1,6 +1,6 @@
 from datetime import timezone
 
-from marshmallow import Schema, fields
+from marshmallow import Schema, fields, validate
 
 
 class UtcDateTime(fields.DateTime):
@@ -18,3 +18,15 @@ class MessageData(Schema):
 
 class MessageResponse(Schema):
     data = fields.Nested(MessageData)
+
+
+class PageQuery(Schema):
+    page = fields.Integer(load_default=1, validate=validate.Range(min=1))
+    per_page = fields.Integer(load_default=20, validate=validate.Range(min=1, max=100))
+
+
+class PageMeta(Schema):
+    page = fields.Integer()
+    per_page = fields.Integer()
+    total = fields.Integer()
+    pages = fields.Integer()
