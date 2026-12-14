@@ -1,4 +1,7 @@
 import os
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 def _required(name):
@@ -16,3 +19,5 @@ class Config:
         self.SQLALCHEMY_DATABASE_URI = _required("DATABASE_URL")
         # Replace connections that MySQL closed while the app was idle.
         self.SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+        # Photos live on disk; the database stores only their relative paths.
+        self.UPLOAD_FOLDER = str(BACKEND_DIR / "uploads")
