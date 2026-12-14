@@ -1,15 +1,31 @@
 from flask import jsonify
 from werkzeug.exceptions import HTTPException
 
+from app.utils.errors import ApiError
+
+
+def error_response(status, code, message, fields=None):
+    body = {"code": code, "message": message, "fields": fields or {}}
+    return jsonify(error=body), status
+
 
 def register_error_handlers(app):
-    """Return every HTTP error as JSON, never as an HTML page."""
+    """Return every error as JSON in one shape."""
+
+    @app.errorhandler(ApiError)
+    def handle_api_error(error):
+        return error_response(error.status, error.code, error.message, error.fields)
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error):
-        body = {
-            "code": error.name.lower().replace(" ", "_"),
-            "message": error.description,
-            "fields": {},
-        }
-        return jsonify(error=body), error.code
+        # Request validation errors arrive as {"json": {field: [messages]}}.
+        messages = getattr(error, "data", {}).get("messages", {})
+        fields = {}
+        for location in messages.values():
+            fields.update(location)
+        if fields:
+            return error_response(
+                error.code, "validation_failed", "Check the highlighted fields.", fields
+            )
+        code = error.name.lower().replace(" ", "_")
+        return error_response(error.code, code, error.description)

@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -21,3 +22,22 @@ class Config:
         self.SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
         # Photos live on disk; the database stores only their relative paths.
         self.UPLOAD_FOLDER = str(BACKEND_DIR / "uploads")
+
+        self.JWT_SECRET_KEY = self.SECRET_KEY
+        # One working day; logout ends a session sooner.
+        self.JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=8)
+
+        # API documentation at /api/docs/swagger
+        self.API_TITLE = "Smart Municipal API"
+        self.API_VERSION = "1.0"
+        self.OPENAPI_VERSION = "3.0.3"
+        self.OPENAPI_URL_PREFIX = "/api/docs"
+        self.OPENAPI_SWAGGER_UI_PATH = "/swagger"
+        self.OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
+        self.API_SPEC_OPTIONS = {
+            "components": {
+                "securitySchemes": {
+                    "bearerAuth": {"type": "http", "scheme": "bearer"}
+                }
+            }
+        }

@@ -2,8 +2,9 @@ from flask import Flask
 
 from app import models  # noqa: F401  (registers the tables)
 from app.config import Config
-from app.extensions import db, migrate
+from app.extensions import api, db, jwt, migrate
 from app.middleware.errors import register_error_handlers
+from app.routes.auth import auth_bp
 from app.routes.health import health_bp
 from app.seed import seed_command
 
@@ -19,9 +20,13 @@ def create_app(overrides=None):
 
     db.init_app(app)
     migrate.init_app(app, db)
+    jwt.init_app(app)
+    api.init_app(app)
 
+    # After api.init_app, so our error format replaces the library's.
     register_error_handlers(app)
     app.register_blueprint(health_bp)
+    api.register_blueprint(auth_bp)
     app.cli.add_command(seed_command)
 
     return app
