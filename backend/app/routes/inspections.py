@@ -1,0 +1,80 @@
+from flask_jwt_extended import current_user
+from flask_smorest import Blueprint
+
+from app.middleware.auth import login_required, roles_required
+from app.routes.auth import SECURED
+from app.schemas.common import MessageResponse
+from app.schemas.inspection import (
+    InspectionCreateSchema,
+    InspectionListResponse,
+    InspectionQuery,
+    InspectionResponse,
+    InspectionUpdateSchema,
+    ReviewSchema,
+)
+from app.services import inspections as inspection_service
+
+inspections_bp = Blueprint(
+    "inspections", __name__, url_prefix="/api/inspections", description="Inspections"
+)
+
+
+@inspections_bp.route("", methods=["GET"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.arguments(InspectionQuery, location="query")
+@inspections_bp.response(200, InspectionListResponse)
+@roles_required("engineer", "admin")
+def list_inspections(filters):
+    """List inspections, newest first"""
+    items, meta = inspection_service.list_inspections(current_user, **filters)
+    return {"data": items, "meta": meta}
+
+
+@inspections_bp.route("", methods=["POST"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.arguments(InspectionCreateSchema)
+@inspections_bp.response(201, InspectionResponse)
+@roles_required("engineer")
+def create_inspection(data):
+    """Record a new inspection (engineer)"""
+    inspection, created = inspection_service.create_inspection(current_user, data)
+    return {"data": inspection}, 201 if created else 200
+
+
+@inspections_bp.route("/<int:inspection_id>", methods=["GET"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.response(200, InspectionResponse)
+@login_required
+def get_inspection(inspection_id):
+    """View one inspection (officers: only for their tasks)"""
+    return {"data": inspection_service.get_inspection(current_user, inspection_id)}
+
+
+@inspections_bp.route("/<int:inspection_id>", methods=["PUT"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.arguments(InspectionUpdateSchema)
+@inspections_bp.response(200, InspectionResponse)
+@roles_required("engineer", "admin")
+def update_inspection(data, inspection_id):
+    """Edit before review (owner or administrator)"""
+    return {"data": inspection_service.update_inspection(current_user, inspection_id, data)}
+
+
+@inspections_bp.route("/<int:inspection_id>", methods=["DELETE"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.response(200, MessageResponse)
+@roles_required("engineer", "admin")
+def delete_inspection(inspection_id):
+    """Remove an inspection (owner or administrator)"""
+    inspection_service.delete_inspection(current_user, inspection_id)
+    return {"data": {"message": "Inspection deleted."}}
+
+
+@inspections_bp.route("/<int:inspection_id>/review", methods=["PATCH"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.arguments(ReviewSchema)
+@inspections_bp.response(200, InspectionResponse)
+@roles_required("engineer")
+def review_inspection(data, inspection_id):
+    """Decide whether repair is needed (engineer)"""
+    return {"data": inspection_service.review_inspection(current_user, inspection_id, **data)}

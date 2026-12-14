@@ -7,6 +7,7 @@ from app.middleware.errors import register_error_handlers
 from app.routes.audit import audit_bp
 from app.routes.auth import auth_bp
 from app.routes.health import health_bp
+from app.routes.inspections import inspections_bp
 from app.routes.users import users_bp
 from app.seed import seed_command
 
@@ -31,6 +32,7 @@ def create_app(overrides=None):
     api.register_blueprint(auth_bp)
     api.register_blueprint(users_bp)
     api.register_blueprint(audit_bp)
+    api.register_blueprint(inspections_bp)
     app.cli.add_command(seed_command)
 
     return app
