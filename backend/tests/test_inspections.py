@@ -1,3 +1,7 @@
+import io
+
+import cv2
+import numpy as np
 import pytest
 
 from app.extensions import db
@@ -13,6 +17,20 @@ ROAD = {
     "ward_no": 11,
     "address": "  New Road  ",
 }
+
+
+def photo_bytes(width=640, height=480, ext=".jpg"):
+    picture = np.full((height, width, 3), 120, np.uint8)
+    return cv2.imencode(ext, picture)[1].tobytes()
+
+
+def send(client, headers, fields, photo=None, name="damage.jpg"):
+    """POST an inspection the way the app does: form fields plus one file."""
+    data = {k: str(v) for k, v in fields.items()}
+    data["photo"] = (io.BytesIO(photo_bytes() if photo is None else photo), name)
+    return client.post(
+        "/api/inspections", data=data, headers=headers, content_type="multipart/form-data"
+    )
 
 
 @pytest.fixture
@@ -31,7 +49,7 @@ def engineer(client):
 
 
 def create(client, headers, **changes):
-    response = client.post("/api/inspections", json={**ROAD, **changes}, headers=headers)
+    response = send(client, headers, {**ROAD, **changes})
     assert response.status_code == 201, response.get_json()
     return response.get_json()["data"]
 
@@ -59,7 +77,7 @@ def test_create(client, engineer):
 @pytest.mark.parametrize("role", ["officer", "admin"])
 def test_only_engineers_create(client, role):
     _, headers = person(client, role)
-    assert client.post("/api/inspections", json=ROAD, headers=headers).status_code == 403
+    assert send(client, headers, ROAD).status_code == 403
 
 
 @pytest.mark.parametrize(
@@ -75,19 +93,19 @@ def test_only_engineers_create(client, role):
     ],
 )
 def test_bad_input_is_refused(client, engineer, changes):
-    response = client.post("/api/inspections", json={**ROAD, **changes}, headers=engineer[1])
+    response = send(client, engineer[1], {**ROAD, **changes})
     assert response.status_code == 422
 
 
 def test_retry_does_not_duplicate(client, engineer):
     body = {**ROAD, "client_request_id": "6f1c2a9e-0000-4000-8000-000000000001"}
-    first = client.post("/api/inspections", json=body, headers=engineer[1])
-    second = client.post("/api/inspections", json=body, headers=engineer[1])
+    first = send(client, engineer[1], body)
+    second = send(client, engineer[1], body)
     assert (first.status_code, second.status_code) == (201, 200)
     assert first.get_json()["data"]["id"] == second.get_json()["data"]["id"]
     assert Inspection.query.count() == 1
     _, other = person(client, "engineer", "other@example.com")
-    assert client.post("/api/inspections", json=body, headers=other).status_code == 409
+    assert send(client, other, body).status_code == 409
 
 
 def test_list_filters(client, engineer):

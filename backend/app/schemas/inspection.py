@@ -1,6 +1,7 @@
 """Requests and replies for inspections."""
 from datetime import timedelta, timezone
 
+from flask_smorest.fields import Upload
 from marshmallow import (
     Schema,
     ValidationError,
@@ -37,6 +38,12 @@ class TextInput(Schema):
 
 
 class InspectionCreateSchema(TextInput):
+    """Sent as form fields next to the photo, so every value arrives as text."""
+
+    @pre_load
+    def skip_blank(self, data, **kwargs):
+        return {key: value for key, value in dict(data).items() if value != ""}
+
     category = fields.String(required=True, validate=category_rule)
     latitude = fields.Float(required=True, validate=latitude_rule)
     longitude = fields.Float(required=True, validate=longitude_rule)
@@ -53,6 +60,10 @@ class InspectionCreateSchema(TextInput):
         # A few minutes of slack for phones whose clocks run fast.
         if value > utcnow() + timedelta(minutes=5):
             raise ValidationError("This time is in the future.")
+
+
+class PhotoSchema(Schema):
+    photo = Upload(required=True)
 
 
 class InspectionUpdateSchema(TextInput):
@@ -127,6 +138,18 @@ class InspectionSchema(Schema):
     created_at = UtcDateTime()
 
 
+class ImageSchema(Schema):
+    id = fields.Integer()
+    kind = fields.String()
+    width = fields.Integer()
+    height = fields.Integer()
+    # Needs the same login token as every other request.
+    url = fields.Method("get_url")
+
+    def get_url(self, image):
+        return f"/api/images/{image.id}"
+
+
 class InspectionDetailSchema(InspectionSchema):
     description = fields.String(allow_none=True)
     location_source = fields.String()
@@ -136,6 +159,7 @@ class InspectionDetailSchema(InspectionSchema):
     reviewer = fields.Nested(PersonSchema, allow_none=True)
     reviewed_at = UtcDateTime(allow_none=True)
     updated_at = UtcDateTime()
+    images = fields.List(fields.Nested(ImageSchema))
     tasks = fields.List(fields.Nested(TaskSummarySchema))
     # What the signed-in user may do, so the app can hide buttons.
     can_edit = fields.Boolean()

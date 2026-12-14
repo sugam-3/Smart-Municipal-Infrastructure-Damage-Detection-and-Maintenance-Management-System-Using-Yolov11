@@ -10,6 +10,7 @@ from app.schemas.inspection import (
     InspectionQuery,
     InspectionResponse,
     InspectionUpdateSchema,
+    PhotoSchema,
     ReviewSchema,
 )
 from app.services import inspections as inspection_service
@@ -32,12 +33,15 @@ def list_inspections(filters):
 
 @inspections_bp.route("", methods=["POST"])
 @inspections_bp.doc(security=SECURED)
-@inspections_bp.arguments(InspectionCreateSchema)
+@inspections_bp.arguments(InspectionCreateSchema, location="form")
+@inspections_bp.arguments(PhotoSchema, location="files")
 @inspections_bp.response(201, InspectionResponse)
 @roles_required("engineer")
-def create_inspection(data):
-    """Record a new inspection (engineer)"""
-    inspection, created = inspection_service.create_inspection(current_user, data)
+def create_inspection(data, files):
+    """Record a new inspection with its photo (engineer)"""
+    inspection, created = inspection_service.create_inspection(
+        current_user, data, files["photo"]
+    )
     return {"data": inspection}, 201 if created else 200
 
 

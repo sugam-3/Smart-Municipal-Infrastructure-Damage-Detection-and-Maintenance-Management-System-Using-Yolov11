@@ -22,6 +22,9 @@ class Config:
         self.SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
         # Photos live on disk; the database stores only their relative paths.
         self.UPLOAD_FOLDER = str(BACKEND_DIR / "uploads")
+        self.MAX_PHOTO_BYTES = 10 * 1024 * 1024
+        # Flask refuses a larger request early; the extra room is for the form fields.
+        self.MAX_CONTENT_LENGTH = self.MAX_PHOTO_BYTES + 1024 * 1024
 
         self.JWT_SECRET_KEY = self.SECRET_KEY
         # One working day; logout ends a session sooner.

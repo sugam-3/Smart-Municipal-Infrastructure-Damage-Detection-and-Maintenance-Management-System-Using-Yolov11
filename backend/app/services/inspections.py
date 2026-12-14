@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models import Inspection, MaintenanceTask
 from app.services import audit
+from app.services import images as image_service
 from app.utils.errors import ApiError
 from app.utils.pagination import paginate
 from app.utils.time import utcnow
@@ -50,6 +51,7 @@ def view(user, inspection):
         )
     }
     data["tasks"] = tasks
+    data["images"] = inspection.images
     data["can_edit"] = (
         _is_owner_or_admin(user, inspection) and inspection.status != "reviewed"
     )
@@ -106,7 +108,7 @@ def _already_sent(engineer, request_id):
     return existing
 
 
-def create_inspection(engineer, data):
+def create_inspection(engineer, data, upload):
     """Returns (inspection, created). A retried request creates nothing new."""
     request_id = data.pop("client_request_id", None)
     request_id = str(request_id) if request_id else None
@@ -115,6 +117,7 @@ def create_inspection(engineer, data):
         if existing:
             return view(engineer, existing), False
 
+    photo = image_service.prepare(upload)  # refuse a bad file before saving anything
     if data["location_source"] == "manual":
         data["gps_accuracy_m"] = None
     inspection = Inspection(
@@ -135,8 +138,14 @@ def create_inspection(engineer, data):
         return view(engineer, existing), False
 
     inspection.reference_code = f"INS-{utcnow().year}-{inspection.id:04d}"
+    image = image_service.store(photo, engineer, inspection=inspection)
     audit.record(engineer, "inspection_created", "inspection", inspection.id)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        image_service.remove_file(image)
+        raise
     return view(engineer, inspection), True
 
 
