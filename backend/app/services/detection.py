@@ -79,7 +79,8 @@ def contract(inspection):
             {
                 "id": d.id, "class_name": d.class_name, "confidence": float(d.confidence),
                 "bbox": {"x1": d.x1, "y1": d.y1, "x2": d.x2, "y2": d.y2},
-                "severity": d.severity, "severity_source": d.severity_source,
+                "severity": d.severity, "system_severity": d.system_severity,
+                "severity_source": d.severity_source,
             }
             for d in run.detections
         ],

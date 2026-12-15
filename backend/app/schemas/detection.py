@@ -1,4 +1,8 @@
-from marshmallow import Schema, fields
+from marshmallow import Schema, fields, pre_load, validate
+
+from app import constants as c
+from app.schemas.common import UtcDateTime
+from app.schemas.inspection import PersonSchema
 
 
 class BoxSchema(Schema):
@@ -14,6 +18,7 @@ class DetectionSchema(Schema):
     confidence = fields.Float()
     bbox = fields.Nested(BoxSchema)
     severity = fields.String()
+    system_severity = fields.String()
     severity_source = fields.String()
 
 
@@ -40,3 +45,35 @@ class DetectionDataSchema(Schema):
 
 class DetectionResponse(Schema):
     data = fields.Nested(DetectionDataSchema)
+
+
+class SeverityChangeInput(Schema):
+    severity = fields.String(required=True, validate=validate.OneOf(c.SEVERITIES))
+    reason = fields.String(required=True, validate=validate.Length(min=3, max=500))
+
+    @pre_load
+    def tidy(self, data, **kwargs):
+        data = dict(data)
+        if isinstance(data.get("reason"), str):
+            data["reason"] = data["reason"].strip()
+        return data
+
+
+class ChangeSchema(Schema):
+    old_severity = fields.String()
+    new_severity = fields.String()
+    reason = fields.String()
+    user = fields.Nested(PersonSchema)
+    created_at = UtcDateTime()
+
+
+class DetectionFullSchema(DetectionSchema):
+    inspection_id = fields.Method("get_inspection_id")
+    changes = fields.List(fields.Nested(ChangeSchema), attribute="severity_changes")
+
+    def get_inspection_id(self, detection):
+        return detection.run.inspection_id
+
+
+class DetectionOneResponse(Schema):
+    data = fields.Nested(DetectionFullSchema)
