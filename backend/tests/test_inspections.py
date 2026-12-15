@@ -65,13 +65,13 @@ def test_create(client, engineer):
     data = create(client, headers, captured_at="2026-01-05T10:00:00+05:45")
     assert data["reference_code"].startswith("INS-")
     assert data["reference_code"].endswith(f"{data['id']:04d}")
-    assert data["status"] == "submitted"
-    assert data["detection_status"] == "pending"
+    assert data["status"] == "completed"  # detection runs during creation
+    assert data["detection_status"] in ("damage_found", "no_damage")
     assert data["latitude"] == 27.704123
     assert data["address"] == "New Road"
     assert data["captured_at"] == "2026-01-05T04:15:00+00:00"
     assert data["engineer"]["id"] == user.id
-    assert data["can_edit"] and not data["can_review"]
+    assert data["can_edit"] and data["can_review"]
 
 
 @pytest.mark.parametrize("role", ["officer", "admin"])
@@ -170,6 +170,7 @@ def test_review(client, engineer):
     url = f"/api/inspections/{item['id']}"
     decision = {"outcome": "maintenance_required"}
 
+    set_status(item["id"], "submitted")
     early = client.patch(f"{url}/review", json=decision, headers=engineer[1])
     assert early.get_json()["error"]["code"] == "not_ready"
 

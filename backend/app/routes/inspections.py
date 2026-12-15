@@ -4,6 +4,7 @@ from flask_smorest import Blueprint
 from app.middleware.auth import login_required, roles_required
 from app.routes.auth import SECURED
 from app.schemas.common import MessageResponse
+from app.schemas.detection import DetectionResponse
 from app.schemas.inspection import (
     InspectionCreateSchema,
     InspectionListResponse,
@@ -13,6 +14,7 @@ from app.schemas.inspection import (
     PhotoSchema,
     ReviewSchema,
 )
+from app.services import detection as detection_service
 from app.services import inspections as inspection_service
 
 inspections_bp = Blueprint(
@@ -82,3 +84,24 @@ def delete_inspection(inspection_id):
 def review_inspection(data, inspection_id):
     """Decide whether repair is needed (engineer)"""
     return {"data": inspection_service.review_inspection(current_user, inspection_id, **data)}
+
+
+@inspections_bp.route("/<int:inspection_id>/detect", methods=["POST"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.response(200, DetectionResponse)
+@roles_required("engineer", "admin")
+def detect(inspection_id):
+    """Run damage detection again after a failure (owner or administrator)"""
+    inspection = inspection_service.load_for_detection(current_user, inspection_id)
+    detection_service.run_detection(current_user, inspection)
+    return {"data": detection_service.contract(inspection)}
+
+
+@inspections_bp.route("/<int:inspection_id>/detections", methods=["GET"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.response(200, DetectionResponse)
+@login_required
+def list_detections(inspection_id):
+    """Latest detection result (officers: only for their tasks)"""
+    inspection = inspection_service.load_for_reading(current_user, inspection_id)
+    return {"data": detection_service.contract(inspection)}

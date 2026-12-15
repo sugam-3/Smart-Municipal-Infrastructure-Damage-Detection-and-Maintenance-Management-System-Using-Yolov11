@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models import Inspection, MaintenanceTask
 from app.services import audit
+from app.services import detection as detection_service
 from app.services import images as image_service
 from app.utils.errors import ApiError
 from app.utils.pagination import paginate
@@ -146,6 +147,8 @@ def create_inspection(engineer, data, upload):
         db.session.rollback()
         image_service.remove_file(image)
         raise
+    # Analyse straight away, so the engineer gets the result in the same reply.
+    detection_service.run_detection(engineer, inspection)
     return view(engineer, inspection), True
 
 
@@ -193,6 +196,23 @@ def delete_inspection(user, inspection_id):
     inspection.deleted_at = utcnow()
     audit.record(user, "inspection_deleted", "inspection", inspection.id)
     db.session.commit()
+
+
+def load_for_detection(user, inspection_id):
+    """Lock the inspection for a new detection run (owner or administrator)."""
+    inspection = _find(inspection_id, lock=True)
+    if not _is_owner_or_admin(user, inspection):
+        raise _forbidden("You can only analyse your own inspections.")
+    if inspection.status == "reviewed":
+        raise ApiError(409, "already_reviewed", "A reviewed inspection cannot be analysed again.")
+    if inspection.status in ("completed", "processing"):
+        raise ApiError(409, "already_detected", "Detection already finished for this inspection.")
+    return inspection
+
+
+def load_for_reading(user, inspection_id):
+    get_inspection(user, inspection_id)  # applies the officer restriction
+    return _find(inspection_id)
 
 
 def review_inspection(user, inspection_id, outcome, remarks=None):

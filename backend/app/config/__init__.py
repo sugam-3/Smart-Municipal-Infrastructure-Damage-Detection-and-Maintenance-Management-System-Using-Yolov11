@@ -26,6 +26,15 @@ class Config:
         # Flask refuses a larger request early; the extra room is for the form fields.
         self.MAX_CONTENT_LENGTH = self.MAX_PHOTO_BYTES + 1024 * 1024
 
+        # "mock" makes up results; the trained model will add "yolo" later.
+        self.DETECTION_PROVIDER = os.environ.get("DETECTION_PROVIDER", "mock")
+        if self.DETECTION_PROVIDER != "mock":
+            raise RuntimeError("DETECTION_PROVIDER must be mock until the model is integrated.")
+        # normal, no_damage or failed: lets the app's empty and error screens be tested.
+        self.MOCK_DETECTION_MODE = os.environ.get("MOCK_DETECTION_MODE", "normal")
+        if self.MOCK_DETECTION_MODE not in ("normal", "no_damage", "failed"):
+            raise RuntimeError("MOCK_DETECTION_MODE must be normal, no_damage or failed.")
+
         self.JWT_SECRET_KEY = self.SECRET_KEY
         # One working day; logout ends a session sooner.
         self.JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=8)
