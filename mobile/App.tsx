@@ -1,87 +1,52 @@
-import { isAxiosError } from 'axios';
+import {
+  IBMPlexMono_500Medium,
+} from '@expo-google-fonts/ibm-plex-mono';
+import {
+  IBMPlexSans_400Regular,
+  IBMPlexSans_500Medium,
+  IBMPlexSans_600SemiBold,
+  useFonts,
+} from '@expo-google-fonts/ibm-plex-sans';
+import { DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { api } from './src/api/client';
-import { getHealth } from './src/api/health';
+import { RootNavigator } from './src/navigation/RootNavigator';
+import { colors } from './src/theme';
 
-type Check =
-  | { state: 'checking' }
-  | { state: 'ok' }
-  | { state: 'error'; message: string };
-
-function describe(error: unknown): string {
-  if (isAxiosError(error) && error.response) {
-    return error.response.data?.error?.message ?? `Server error ${error.response.status}`;
-  }
-  return 'Cannot reach the server. Check the address, Wi-Fi and firewall.';
-}
+const navigationTheme: Theme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.surface,
+    text: colors.textPrimary,
+    border: colors.border,
+  },
+};
 
 export default function App() {
-  const [check, setCheck] = useState<Check>({ state: 'checking' });
+  const [fontsLoaded, fontError] = useFonts({
+    IBMPlexSans_400Regular,
+    IBMPlexSans_500Medium,
+    IBMPlexSans_600SemiBold,
+    IBMPlexMono_500Medium,
+  });
 
-  const runCheck = useCallback(async () => {
-    setCheck({ state: 'checking' });
-    try {
-      await getHealth();
-      setCheck({ state: 'ok' });
-    } catch (error) {
-      setCheck({ state: 'error', message: describe(error) });
-    }
-  }, []);
-
-  useEffect(() => {
-    runCheck();
-  }, [runCheck]);
+  // Wait for the fonts so text never changes shape after it appears.
+  // If a font fails to load, carry on with the system font.
+  if (!fontsLoaded && !fontError) {
+    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Smart Municipal</Text>
-      <Text style={styles.address}>{api.defaults.baseURL}</Text>
-
-      {check.state === 'checking' && <ActivityIndicator size="large" color="#173A5E" />}
-      {check.state === 'ok' && (
-        <Text style={[styles.result, styles.ok]}>Server and database connected</Text>
-      )}
-      {check.state === 'error' && (
-        <Text style={[styles.result, styles.error]}>{check.message}</Text>
-      )}
-
-      <Pressable
-        style={[styles.button, check.state === 'checking' && styles.disabled]}
-        onPress={runCheck}
-        disabled={check.state === 'checking'}
-        accessibilityRole="button"
-      >
-        <Text style={styles.buttonText}>Check again</Text>
-      </Pressable>
+    <SafeAreaProvider>
+      <NavigationContainer theme={navigationTheme}>
+        <RootNavigator />
+      </NavigationContainer>
       <StatusBar style="dark" />
-    </View>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F3F4F1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
-  },
-  title: { fontSize: 22, fontWeight: '600', color: '#14202B' },
-  address: { fontSize: 12, color: '#56636F', marginTop: 4, marginBottom: 24 },
-  result: { fontSize: 15, textAlign: 'center' },
-  ok: { color: '#2E6B45' },
-  error: { color: '#B3261E' },
-  button: {
-    marginTop: 24,
-    minHeight: 48,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    backgroundColor: '#173A5E',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.5 },
-  buttonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-});
