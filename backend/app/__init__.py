@@ -6,6 +6,7 @@ from app.extensions import api, db, jwt, migrate
 from app.middleware.errors import register_error_handlers
 from app.routes.audit import audit_bp
 from app.routes.auth import auth_bp
+from app.routes.dashboard import dashboard_bp
 from app.routes.detections import detections_bp
 from app.routes.health import health_bp
 from app.routes.images import images_bp
@@ -43,6 +44,7 @@ def create_app(overrides=None):
     api.register_blueprint(reports_bp)
     api.register_blueprint(maintenance_bp)
     api.register_blueprint(locations_bp)
+    api.register_blueprint(dashboard_bp)
     app.cli.add_command(seed_command)
     app.cli.add_command(backfill_reports_command)
 
