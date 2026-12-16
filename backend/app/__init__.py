@@ -10,6 +10,7 @@ from app.routes.detections import detections_bp
 from app.routes.health import health_bp
 from app.routes.images import images_bp
 from app.routes.inspections import inspections_bp
+from app.routes.locations import locations_bp
 from app.routes.maintenance import maintenance_bp
 from app.routes.reports import reports_bp
 from app.routes.users import users_bp
@@ -41,6 +42,7 @@ def create_app(overrides=None):
     api.register_blueprint(detections_bp)
     api.register_blueprint(reports_bp)
     api.register_blueprint(maintenance_bp)
+    api.register_blueprint(locations_bp)
     app.cli.add_command(seed_command)
     app.cli.add_command(backfill_reports_command)
 
