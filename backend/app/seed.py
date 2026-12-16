@@ -211,3 +211,15 @@ def seed_command():
             click.echo(f"  {email}  ({role or status})")
     else:
         click.echo("Users already exist, so nothing was changed.")
+
+
+@click.command("backfill-reports")
+@with_appcontext
+def backfill_reports_command():
+    """Create a first report for inspections made before reports existed."""
+    from app.services import reports
+
+    admin = db.session.query(User).filter_by(role="admin", account_status="active").first()
+    if admin is None:
+        raise click.ClickException("No active administrator found.")
+    click.echo(f"Reports created: {reports.backfill(admin)}")

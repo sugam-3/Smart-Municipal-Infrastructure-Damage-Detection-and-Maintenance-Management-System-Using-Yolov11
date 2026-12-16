@@ -9,6 +9,7 @@ from app.extensions import db
 from app.models import Inspection, MaintenanceTask
 from app.services import audit
 from app.services import detection as detection_service
+from app.services import reports as report_service
 from app.services import images as image_service
 from app.utils.errors import ApiError
 from app.utils.pagination import paginate
@@ -226,6 +227,8 @@ def review_inspection(user, inspection_id, outcome, remarks=None):
     inspection.review_remarks = remarks
     inspection.reviewer = user
     inspection.reviewed_at = utcnow()
+    db.session.flush()
+    report_service.create_snapshot(user, inspection)
     audit.record(user, "inspection_reviewed", "inspection", inspection.id,
                  {"outcome": outcome})
     db.session.commit()

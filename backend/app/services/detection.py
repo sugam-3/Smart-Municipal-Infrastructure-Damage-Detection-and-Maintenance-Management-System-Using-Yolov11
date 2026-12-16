@@ -4,7 +4,7 @@ from flask import current_app
 from app.detection import DetectionError, get_provider
 from app.extensions import db
 from app.models import Detection, DetectionRun
-from app.services import audit, severity
+from app.services import audit, reports, severity
 from app.services.images import file_on_disk
 from app.utils.errors import ApiError
 from app.utils.time import utcnow
@@ -57,6 +57,9 @@ def run_detection(user, inspection):
         inspection.overall_severity = severity.highest(r.severity for r in rows)
     run.finished_at = utcnow()
     db.session.add(run)
+    db.session.flush()
+    if run.status == "completed":
+        reports.create_snapshot(user, inspection)
     audit.record(user, "detection_run", "inspection", inspection.id,
                  {"provider": provider.name, "result": run.status})
     db.session.commit()

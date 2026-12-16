@@ -10,3 +10,4 @@ flask-smorest==0.47.0
 marshmallow==4.4.0
 numpy==2.5.5
 opencv-python-headless==4.14.0.94
+reportlab==5.1.3
