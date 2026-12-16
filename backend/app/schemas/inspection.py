@@ -31,7 +31,7 @@ class TextInput(Schema):
     def tidy(self, data, **kwargs):
         """Trim spaces; treat an empty box as "nothing entered"."""
         data = dict(data)
-        for key in ("description", "address", "remarks"):
+        for key in ("description", "address", "remarks", "instructions"):
             if isinstance(data.get(key), str):
                 data[key] = data[key].strip() or None
         return data
