@@ -103,3 +103,18 @@ export type EngineerDashboard = {
   review_queue: InspectionSummary[];
   recent: InspectionSummary[];
 };
+
+/** One marker from /locations. */
+export type MapLocation = {
+  id: number;
+  reference_code: string;
+  latitude: number;
+  longitude: number;
+  category: Inspection['category'];
+  status: Inspection['status'];
+  overall_severity: Inspection['overall_severity'];
+  ward_no: number | null;
+  address: string | null;
+  captured_at: string;
+  task: { id: number; reference_code: string; status: string } | null;
+};

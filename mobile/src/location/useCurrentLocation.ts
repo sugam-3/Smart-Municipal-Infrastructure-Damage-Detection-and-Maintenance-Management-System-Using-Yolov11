@@ -58,3 +58,19 @@ export function useCurrentLocation() {
 
   return { state, refresh };
 }
+
+/** One reading of the phone's position, for a "my location" button. Null when refused or unavailable. */
+export async function readCurrentFix(): Promise<Fix | null> {
+  try {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status !== 'granted') return null;
+    const position = await withTimeout(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    return {
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+      accuracy: position.coords.accuracy,
+    };
+  } catch {
+    return null;
+  }
+}

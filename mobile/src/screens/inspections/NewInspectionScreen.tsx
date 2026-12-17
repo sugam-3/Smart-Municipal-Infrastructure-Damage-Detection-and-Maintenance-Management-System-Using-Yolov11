@@ -1,4 +1,4 @@
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
@@ -37,6 +37,7 @@ function parseCoordinate(text: string, limit: number): number | null {
 
 export function NewInspectionScreen() {
   const navigation = useNavigation<Nav>();
+  const route = useRoute<RouteProp<RootStackParamList, 'NewInspection'>>();
   const { state: gps, refresh } = useCurrentLocation();
 
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
@@ -73,6 +74,25 @@ export function NewInspectionScreen() {
       }),
     [navigation, dirty],
   );
+
+  // Back from "Choose on map" with a point: use it as the manual location.
+  const picked = route.params?.picked;
+  useEffect(() => {
+    if (!picked) return;
+    setManualLat(picked.latitude.toFixed(6));
+    setManualLng(picked.longitude.toFixed(6));
+    setLocationError(null);
+    setManual(true);
+  }, [picked]);
+
+  function chooseOnMap() {
+    const latitude = manual ? parseCoordinate(manualLat, 90) : gps.status === 'ready' ? gps.fix.latitude : null;
+    const longitude = manual ? parseCoordinate(manualLng, 180) : gps.status === 'ready' ? gps.fix.longitude : null;
+    navigation.navigate(
+      'PickLocation',
+      latitude !== null && longitude !== null ? { latitude, longitude } : undefined,
+    );
+  }
 
   async function addPhoto(pick: () => Promise<PhotoResult>) {
     const result = await pick();
@@ -239,6 +259,7 @@ export function NewInspectionScreen() {
               hint="Kathmandu is about 85.32"
               editable={!busy}
             />
+            <Button label="Choose on map" variant="secondary" icon="map-marker-outline" onPress={chooseOnMap} />
             <Button
               label="Use GPS instead"
               variant="quiet"
@@ -286,7 +307,8 @@ export function NewInspectionScreen() {
               ) : (
                 <Button label={gps.status === 'ready' ? 'Refresh' : 'Try again'} variant="secondary" icon="refresh" disabled={gps.status === 'locating' || busy} onPress={refresh} />
               )}
-              <Button label="Enter manually" variant="quiet" icon="map-marker-outline" onPress={startManual} />
+              <Button label="Enter manually" variant="quiet" icon="pencil-outline" onPress={startManual} />
+              <Button label="Choose on map" variant="quiet" icon="map-marker-outline" onPress={chooseOnMap} />
             </View>
           </>
         )}

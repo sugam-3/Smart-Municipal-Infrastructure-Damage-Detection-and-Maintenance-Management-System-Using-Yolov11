@@ -8,7 +8,8 @@ export type RootStackParamList = {
   EngineerTabs: import('@react-navigation/native').NavigatorScreenParams<EngineerTabParamList> | undefined;
   OfficerTabs: undefined;
   AdminTabs: undefined;
-  NewInspection: undefined;
+  NewInspection: { picked?: { latitude: number; longitude: number } } | undefined;
+  PickLocation: { latitude?: number; longitude?: number } | undefined;
   InspectionDetail: { id: number; justSaved?: boolean };
 };
 

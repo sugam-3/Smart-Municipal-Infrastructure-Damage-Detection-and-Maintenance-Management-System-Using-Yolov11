@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { PendingApprovalScreen } from '../screens/auth/PendingApprovalScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
+import { PickLocationScreen } from '../screens/map/PickLocationScreen';
 import { InspectionDetailScreen } from '../screens/inspections/InspectionDetailScreen';
 import { NewInspectionScreen } from '../screens/inspections/NewInspectionScreen';
 import { DesignReferenceScreen } from '../screens/dev/DesignReferenceScreen';
@@ -43,6 +44,7 @@ export function RootNavigator() {
         <>
           <Stack.Screen name="EngineerTabs" component={EngineerTabs} />
           <Stack.Screen name="NewInspection" component={NewInspectionScreen} />
+          <Stack.Screen name="PickLocation" component={PickLocationScreen} />
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
         </>
       ) : state.user.role === 'officer' ? (
