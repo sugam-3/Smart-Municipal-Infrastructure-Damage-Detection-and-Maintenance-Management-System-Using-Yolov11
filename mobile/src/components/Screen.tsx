@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '../theme';
@@ -16,13 +16,16 @@ export function Screen({ children, scroll = false, edges = ['top'] }: Props) {
   return (
     <SafeAreaView style={styles.root} edges={edges}>
       {scroll ? (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
+        // Lifts the form above the keyboard on iPhone; Android resizes by itself.
+        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
       ) : (
         <View style={styles.content}>{children}</View>
       )}
@@ -32,5 +35,6 @@ export function Screen({ children, scroll = false, edges = ['top'] }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  fill: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
 });

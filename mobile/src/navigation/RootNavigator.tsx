@@ -1,7 +1,13 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { ActivityIndicator, View } from 'react-native';
 
+import { useAuth } from '../auth/AuthContext';
+import { LoginScreen } from '../screens/auth/LoginScreen';
+import { PendingApprovalScreen } from '../screens/auth/PendingApprovalScreen';
+import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { DesignReferenceScreen } from '../screens/dev/DesignReferenceScreen';
-import { DevStartScreen } from '../screens/dev/DevStartScreen';
+import { UnreachableScreen } from '../screens/UnreachableScreen';
+import { colors } from '../theme';
 import { AdminTabs } from './AdminTabs';
 import { EngineerTabs } from './EngineerTabs';
 import { OfficerTabs } from './OfficerTabs';
@@ -9,18 +15,35 @@ import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-/**
- * For now the app opens on a development screen where a role is chosen.
- * Sign-in replaces it, and the role then comes from the server.
- */
+/** What the user sees depends on their session, and then on their role. */
 export function RootNavigator() {
+  const { state } = useAuth();
+
+  if (state.status === 'loading') {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+  if (state.status === 'unreachable') return <UnreachableScreen />;
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="DevStart">
-      <Stack.Screen name="DevStart" component={DevStartScreen} />
-      <Stack.Screen name="EngineerTabs" component={EngineerTabs} />
-      <Stack.Screen name="OfficerTabs" component={OfficerTabs} />
-      <Stack.Screen name="AdminTabs" component={AdminTabs} />
-      <Stack.Screen name="DesignReference" component={DesignReferenceScreen} />
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {state.status === 'signedOut' ? (
+        <>
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Register" component={RegisterScreen} />
+          <Stack.Screen name="PendingApproval" component={PendingApprovalScreen} initialParams={{ reason: 'pending' }} />
+          <Stack.Screen name="DesignReference" component={DesignReferenceScreen} />
+        </>
+      ) : state.user.role === 'engineer' ? (
+        <Stack.Screen name="EngineerTabs" component={EngineerTabs} />
+      ) : state.user.role === 'officer' ? (
+        <Stack.Screen name="OfficerTabs" component={OfficerTabs} />
+      ) : (
+        <Stack.Screen name="AdminTabs" component={AdminTabs} />
+      )}
     </Stack.Navigator>
   );
 }

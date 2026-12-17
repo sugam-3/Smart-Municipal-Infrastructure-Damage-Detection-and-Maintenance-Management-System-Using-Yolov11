@@ -1,10 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
   AppText,
   Button,
   EmptyState,
+  FormMessage,
   ListRow,
   Screen,
   ScreenHeader,
@@ -12,6 +14,7 @@ import {
   SeverityIndicator,
   StatBlock,
   StatusLabel,
+  TextField,
 } from '../../components';
 import { colors, radius, severityColors, spacing, textStyles, type TextVariant } from '../../theme';
 
@@ -41,6 +44,7 @@ function Swatch({ name, hex }: { name: string; hex: string }) {
 
 export function DesignReferenceScreen() {
   const navigation = useNavigation();
+  const [sample, setSample] = useState('');
   return (
     <Screen scroll edges={['top', 'bottom']}>
       <ScreenHeader title="Design system" subtitle="Reference for review" onBack={() => navigation.goBack()} />
@@ -73,6 +77,15 @@ export function DesignReferenceScreen() {
         <Button label="Disabled" onPress={noop} disabled />
         <Button label="Saving" onPress={noop} loading />
         <Button label="Full width" onPress={noop} variant="secondary" fullWidth />
+      </View>
+
+      <SectionHeader label="Form fields" />
+      <View style={styles.stack}>
+        <TextField label="Normal" value={sample} onChangeText={setSample} hint="A hint sits below the field" />
+        <TextField label="With an error" value="abc" onChangeText={noop} error="Enter a valid email address." />
+        <TextField label="Password" value="secret123" onChangeText={noop} secret />
+        <FormMessage tone="error" message="Email or password is incorrect." />
+        <FormMessage tone="info" message="Your session ended. Sign in again." />
       </View>
 
       <SectionHeader label="Severity" />

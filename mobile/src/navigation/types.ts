@@ -1,9 +1,13 @@
 export type RootStackParamList = {
-  DevStart: undefined;
+  // Signed out
+  Login: undefined;
+  Register: undefined;
+  PendingApproval: { reason: 'registered' | 'pending' };
+  DesignReference: undefined;
+  // Signed in, one set of tabs per role
   EngineerTabs: undefined;
   OfficerTabs: undefined;
   AdminTabs: undefined;
-  DesignReference: undefined;
 };
 
 export type EngineerTabParamList = {

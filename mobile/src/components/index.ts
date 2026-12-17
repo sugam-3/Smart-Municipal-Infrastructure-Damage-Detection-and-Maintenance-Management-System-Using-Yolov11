@@ -10,3 +10,5 @@ export { SectionHeader } from './SectionHeader';
 export { SeverityIndicator } from './SeverityIndicator';
 export { StatBlock } from './StatBlock';
 export { StatusLabel } from './StatusLabel';
+export { FormMessage } from './FormMessage';
+export { TextField, type FieldHandle } from './TextField';
