@@ -28,6 +28,7 @@ type Props = {
   | 'maxLength'
   | 'editable'
   | 'autoCorrect'
+  | 'multiline'
 >;
 
 export function TextField({
@@ -57,7 +58,8 @@ export function TextField({
           secureTextEntry={secret && hidden}
           accessibilityLabel={label}
           placeholderTextColor={colors.textSecondary}
-          style={styles.input}
+          style={[styles.input, input.multiline && styles.multiline]}
+          textAlignVertical={input.multiline ? 'top' : 'center'}
           {...input}
         />
         {secret && (
@@ -101,5 +103,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textPrimary,
   },
+  multiline: { minHeight: 96, paddingTop: spacing.md, paddingBottom: spacing.md },
   toggle: { width: TOUCH, height: TOUCH - 4, alignItems: 'center', justifyContent: 'center' },
 });

@@ -12,3 +12,5 @@ export { StatBlock } from './StatBlock';
 export { StatusLabel } from './StatusLabel';
 export { FormMessage } from './FormMessage';
 export { TextField, type FieldHandle } from './TextField';
+export { SegmentedControl } from './SegmentedControl';
+export { AuthImage } from './AuthImage';

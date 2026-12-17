@@ -10,3 +10,63 @@ export type User = {
   account_status: 'pending' | 'active' | 'disabled';
   created_at: string;
 };
+
+export type Person = { id: number; full_name: string };
+
+export type InspectionImage = {
+  id: number;
+  kind: 'inspection' | 'post_repair';
+  width: number;
+  height: number;
+  /** Needs the sign-in token, like every other request. */
+  url: string;
+};
+
+export type Inspection = {
+  id: number;
+  reference_code: string;
+  category: 'road' | 'building' | 'bridge';
+  status: 'submitted' | 'processing' | 'completed' | 'failed' | 'reviewed';
+  detection_status: 'pending' | 'damage_found' | 'no_damage' | 'failed';
+  overall_severity: 'Low' | 'Medium' | 'High' | 'Critical' | null;
+  latitude: number;
+  longitude: number;
+  ward_no: number | null;
+  address: string | null;
+  engineer: Person;
+  captured_at: string;
+  created_at: string;
+  description: string | null;
+  location_source: 'gps' | 'manual';
+  gps_accuracy_m: number | null;
+  review_outcome: 'maintenance_required' | 'no_action' | null;
+  review_remarks: string | null;
+  reviewer: Person | null;
+  reviewed_at: string | null;
+  images: InspectionImage[];
+  tasks: { id: number; reference_code: string; status: string; priority: string }[];
+  can_edit: boolean;
+  can_review: boolean;
+};
+
+export type Detection = {
+  id: number;
+  class_name: string;
+  confidence: number;
+  /** Pixels of the stored photo, origin at the top left. */
+  bbox: { x1: number; y1: number; x2: number; y2: number };
+  severity: 'Low' | 'Medium' | 'High' | 'Critical';
+  /** What the rules gave, before any change by an engineer. */
+  system_severity: 'Low' | 'Medium' | 'High' | 'Critical';
+  severity_source: 'rule' | 'engineer';
+};
+
+export type DetectionResult = {
+  status: 'completed' | 'failed';
+  error: string | null;
+  provider: string;
+  is_simulated: boolean;
+  model: { name: string; version: string };
+  image: { id: number; width: number; height: number };
+  detections: Detection[];
+};

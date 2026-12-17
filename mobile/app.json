@@ -20,6 +20,21 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Smart Municipal uses the camera to photograph damage for an inspection.",
+          "photosPermission": "Smart Municipal lets you choose a damage photo from your gallery."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Smart Municipal records where the damage is, using your location while you create an inspection."
+        }
+      ]
+    ]
   }
 }

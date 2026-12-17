@@ -8,6 +8,8 @@ export type RootStackParamList = {
   EngineerTabs: undefined;
   OfficerTabs: undefined;
   AdminTabs: undefined;
+  NewInspection: undefined;
+  InspectionDetail: { id: number; justSaved?: boolean };
 };
 
 export type EngineerTabParamList = {

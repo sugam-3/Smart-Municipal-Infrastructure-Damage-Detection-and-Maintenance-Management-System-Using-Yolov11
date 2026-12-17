@@ -17,6 +17,15 @@ export function setAuthToken(value: string | null) {
   token = value;
 }
 
+export function getAuthToken(): string | null {
+  return token;
+}
+
+/** Full address of a server-relative path such as /api/images/9. */
+export function serverUrl(path: string): string {
+  return String(baseURL).replace(/\/api\/?$/, '') + path;
+}
+
 /** Called when the server says the session is no longer valid. */
 export function setSessionEndedHandler(handler: (() => void) | null) {
   onSessionEnded = handler;

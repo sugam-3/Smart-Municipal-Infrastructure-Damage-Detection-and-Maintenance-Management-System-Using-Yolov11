@@ -12,6 +12,8 @@ export const colors = {
   warning: '#8A5A00',
   error: '#B3261E',
   onPrimary: '#FFFFFF',
+  /** The dimmed backdrop behind a sheet. */
+  scrim: 'rgba(20, 32, 43, 0.5)',
 } as const;
 
 export type ColorName = keyof typeof colors;

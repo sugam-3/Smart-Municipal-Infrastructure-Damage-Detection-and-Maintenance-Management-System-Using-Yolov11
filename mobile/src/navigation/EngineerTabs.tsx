@@ -1,12 +1,23 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { placeholder } from '../screens/PlaceholderScreen';
+import { PlaceholderScreen, placeholder } from '../screens/PlaceholderScreen';
 import { tabIcon, useTabBarOptions } from './tabOptions';
-import type { EngineerTabParamList } from './types';
+import type { EngineerTabParamList, RootStackParamList } from './types';
 
 const Tab = createBottomTabNavigator<EngineerTabParamList>();
 
-const Home = placeholder('Home', 'New inspection, the review queue, this month’s figures and recent records.');
+function Home() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  return (
+    <PlaceholderScreen
+      title="Home"
+      plan="The review queue, this month’s figures and recent records."
+      action={{ label: 'New inspection', onPress: () => navigation.navigate('NewInspection') }}
+    />
+  );
+}
 const Inspections = placeholder('Inspections', 'Every inspection with filters, and the details of each one.');
 const Map = placeholder('Map', 'Damage markers by severity and status, with details and directions.');
 const Tasks = placeholder('Tasks', 'Maintenance requests: create them, assign officers and follow progress.');

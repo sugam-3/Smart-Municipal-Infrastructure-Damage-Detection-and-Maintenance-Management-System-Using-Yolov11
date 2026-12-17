@@ -1,0 +1,84 @@
+import { isAxiosError } from 'axios';
+import { Platform } from 'react-native';
+
+import { api } from './client';
+import type { DetectionResult, Inspection } from './types';
+
+export type PickedPhoto = { uri: string; width: number; height: number; fileName: string };
+
+export type NewInspection = {
+  category: 'road' | 'building' | 'bridge';
+  latitude: number;
+  longitude: number;
+  location_source: 'gps' | 'manual';
+  gps_accuracy_m?: number | null;
+  ward_no?: number;
+  address?: string;
+  description?: string;
+  /** Lets the server recognise a retried upload instead of saving it twice. */
+  client_request_id: string;
+};
+
+/** The photo travels with the form fields in one multipart request. */
+export async function createInspection(
+  input: NewInspection,
+  photo: PickedPhoto,
+  onProgress?: (percent: number) => void,
+): Promise<Inspection> {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(input)) {
+    if (value !== undefined && value !== null) form.append(key, String(value));
+  }
+  if (Platform.OS === 'web') {
+    form.append('photo', await (await fetch(photo.uri)).blob(), photo.fileName);
+  } else {
+    // React Native reads the file from its address when the request is sent.
+    form.append('photo', {
+      uri: photo.uri,
+      name: photo.fileName,
+      type: 'image/jpeg',
+    } as unknown as Blob);
+  }
+
+  const response = await api.post<{ data: Inspection }>('/inspections', form, {
+    headers: Platform.OS === 'web' ? undefined : { 'Content-Type': 'multipart/form-data' },
+    timeout: 60000, // a photo over mobile data can take a while
+    onUploadProgress: (event) => {
+      if (onProgress && event.total) onProgress(Math.round((event.loaded / event.total) * 100));
+    },
+  });
+  return response.data.data;
+}
+
+export async function getInspection(id: number): Promise<Inspection> {
+  const response = await api.get<{ data: Inspection }>(`/inspections/${id}`);
+  return response.data.data;
+}
+
+/** The latest detection result, or null when detection has not run yet. */
+export async function getDetections(id: number): Promise<DetectionResult | null> {
+  try {
+    const response = await api.get<{ data: DetectionResult }>(`/inspections/${id}/detections`);
+    return response.data.data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.data?.error?.code === 'no_detection') return null;
+    throw error;
+  }
+}
+
+export async function retryDetection(id: number): Promise<void> {
+  await api.post(`/inspections/${id}/detect`);
+}
+
+export async function changeSeverity(detectionId: number, severity: string, reason: string): Promise<void> {
+  await api.patch(`/detections/${detectionId}/severity`, { severity, reason });
+}
+
+export async function reviewInspection(
+  id: number,
+  outcome: 'maintenance_required' | 'no_action',
+  remarks?: string,
+): Promise<Inspection> {
+  const response = await api.patch<{ data: Inspection }>(`/inspections/${id}/review`, { outcome, remarks });
+  return response.data.data;
+}

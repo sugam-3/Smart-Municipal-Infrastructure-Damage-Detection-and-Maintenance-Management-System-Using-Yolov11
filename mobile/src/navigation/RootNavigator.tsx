@@ -5,6 +5,8 @@ import { useAuth } from '../auth/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { PendingApprovalScreen } from '../screens/auth/PendingApprovalScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
+import { InspectionDetailScreen } from '../screens/inspections/InspectionDetailScreen';
+import { NewInspectionScreen } from '../screens/inspections/NewInspectionScreen';
 import { DesignReferenceScreen } from '../screens/dev/DesignReferenceScreen';
 import { UnreachableScreen } from '../screens/UnreachableScreen';
 import { colors } from '../theme';
@@ -38,7 +40,11 @@ export function RootNavigator() {
           <Stack.Screen name="DesignReference" component={DesignReferenceScreen} />
         </>
       ) : state.user.role === 'engineer' ? (
-        <Stack.Screen name="EngineerTabs" component={EngineerTabs} />
+        <>
+          <Stack.Screen name="EngineerTabs" component={EngineerTabs} />
+          <Stack.Screen name="NewInspection" component={NewInspectionScreen} />
+          <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
+        </>
       ) : state.user.role === 'officer' ? (
         <Stack.Screen name="OfficerTabs" component={OfficerTabs} />
       ) : (
