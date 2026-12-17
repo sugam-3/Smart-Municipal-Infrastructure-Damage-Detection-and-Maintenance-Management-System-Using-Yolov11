@@ -70,3 +70,36 @@ export type DetectionResult = {
   image: { id: number; width: number; height: number };
   detections: Detection[];
 };
+
+/** One row of an inspection list. The full record has more (see Inspection). */
+export type InspectionSummary = Pick<
+  Inspection,
+  | 'id'
+  | 'reference_code'
+  | 'category'
+  | 'status'
+  | 'detection_status'
+  | 'overall_severity'
+  | 'latitude'
+  | 'longitude'
+  | 'ward_no'
+  | 'address'
+  | 'engineer'
+  | 'captured_at'
+  | 'created_at'
+>;
+
+export type PageMeta = { page: number; per_page: number; total: number; pages: number };
+
+export type EngineerDashboard = {
+  stats: {
+    inspections_this_month: number;
+    my_inspections_this_month: number;
+    awaiting_review: number;
+    serious_awaiting_review: number;
+    tasks_pending_assignment: number;
+    tasks_overdue: number;
+  };
+  review_queue: InspectionSummary[];
+  recent: InspectionSummary[];
+};

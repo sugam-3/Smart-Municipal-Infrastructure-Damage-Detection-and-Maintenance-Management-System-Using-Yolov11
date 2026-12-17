@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type RefreshControlProps } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '../theme';
@@ -10,9 +10,11 @@ type Props = {
   scroll?: boolean;
   /** Screens above a tab bar leave the bottom edge to the bar. */
   edges?: Edge[];
+  /** Pull-to-refresh for scrolling screens. */
+  refreshControl?: React.ReactElement<RefreshControlProps>;
 };
 
-export function Screen({ children, scroll = false, edges = ['top'] }: Props) {
+export function Screen({ children, scroll = false, edges = ['top'], refreshControl }: Props) {
   return (
     <SafeAreaView style={styles.root} edges={edges}>
       {scroll ? (
@@ -22,6 +24,7 @@ export function Screen({ children, scroll = false, edges = ['top'] }: Props) {
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            refreshControl={refreshControl}
           >
             {children}
           </ScrollView>

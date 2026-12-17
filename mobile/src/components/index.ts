@@ -14,3 +14,5 @@ export { FormMessage } from './FormMessage';
 export { TextField, type FieldHandle } from './TextField';
 export { SegmentedControl } from './SegmentedControl';
 export { AuthImage } from './AuthImage';
+export { InspectionRow } from './InspectionRow';
+export { TabStrip } from './TabStrip';

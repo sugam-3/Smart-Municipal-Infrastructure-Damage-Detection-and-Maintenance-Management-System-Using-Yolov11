@@ -5,7 +5,7 @@ export type RootStackParamList = {
   PendingApproval: { reason: 'registered' | 'pending' };
   DesignReference: undefined;
   // Signed in, one set of tabs per role
-  EngineerTabs: undefined;
+  EngineerTabs: import('@react-navigation/native').NavigatorScreenParams<EngineerTabParamList> | undefined;
   OfficerTabs: undefined;
   AdminTabs: undefined;
   NewInspection: undefined;
@@ -14,7 +14,7 @@ export type RootStackParamList = {
 
 export type EngineerTabParamList = {
   Home: undefined;
-  Inspections: undefined;
+  Inspections: { status?: 'completed' | 'reviewed' | 'failed' } | undefined;
   Map: undefined;
   Tasks: undefined;
   More: undefined;

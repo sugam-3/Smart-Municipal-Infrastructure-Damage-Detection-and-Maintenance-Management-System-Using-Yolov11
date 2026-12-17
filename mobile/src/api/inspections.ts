@@ -2,7 +2,7 @@ import { isAxiosError } from 'axios';
 import { Platform } from 'react-native';
 
 import { api } from './client';
-import type { DetectionResult, Inspection } from './types';
+import type { DetectionResult, Inspection, InspectionSummary, PageMeta } from './types';
 
 export type PickedPhoto = { uri: string; width: number; height: number; fileName: string };
 
@@ -81,4 +81,25 @@ export async function reviewInspection(
 ): Promise<Inspection> {
   const response = await api.patch<{ data: Inspection }>(`/inspections/${id}/review`, { outcome, remarks });
   return response.data.data;
+}
+
+export type InspectionFilters = {
+  status?: Inspection['status'];
+  severity?: 'Low' | 'Medium' | 'High' | 'Critical';
+  mine?: boolean;
+  q?: string;
+};
+
+/** One page of inspections, newest first. */
+export async function listInspections(
+  filters: InspectionFilters,
+  page: number,
+): Promise<{ items: InspectionSummary[]; meta: PageMeta }> {
+  const params: Record<string, string | number | boolean> = { page, per_page: 20 };
+  if (filters.status) params.status = filters.status;
+  if (filters.severity) params.severity = filters.severity;
+  if (filters.mine) params.mine = true;
+  if (filters.q) params.q = filters.q;
+  const response = await api.get<{ data: InspectionSummary[]; meta: PageMeta }>('/inspections', { params });
+  return { items: response.data.data, meta: response.data.meta };
 }
