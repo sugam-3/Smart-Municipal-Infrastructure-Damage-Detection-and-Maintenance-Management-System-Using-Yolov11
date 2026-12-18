@@ -5,6 +5,8 @@ import { useAuth } from '../auth/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { PendingApprovalScreen } from '../screens/auth/PendingApprovalScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
+import { TaskDetailScreen } from '../screens/tasks/TaskDetailScreen';
+import { TaskFormScreen } from '../screens/tasks/TaskFormScreen';
 import { PickLocationScreen } from '../screens/map/PickLocationScreen';
 import { InspectionDetailScreen } from '../screens/inspections/InspectionDetailScreen';
 import { NewInspectionScreen } from '../screens/inspections/NewInspectionScreen';
@@ -46,9 +48,15 @@ export function RootNavigator() {
           <Stack.Screen name="NewInspection" component={NewInspectionScreen} />
           <Stack.Screen name="PickLocation" component={PickLocationScreen} />
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
+          <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
+          <Stack.Screen name="TaskForm" component={TaskFormScreen} />
         </>
       ) : state.user.role === 'officer' ? (
-        <Stack.Screen name="OfficerTabs" component={OfficerTabs} />
+        <>
+          <Stack.Screen name="OfficerTabs" component={OfficerTabs} />
+          <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
+          <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
+        </>
       ) : (
         <Stack.Screen name="AdminTabs" component={AdminTabs} />
       )}

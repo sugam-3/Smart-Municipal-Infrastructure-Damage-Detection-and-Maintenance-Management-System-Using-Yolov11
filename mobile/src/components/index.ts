@@ -16,3 +16,5 @@ export { SegmentedControl } from './SegmentedControl';
 export { AuthImage } from './AuthImage';
 export { InspectionRow } from './InspectionRow';
 export { TabStrip } from './TabStrip';
+export { TaskRow } from './TaskRow';
+export { TextSheet } from './TextSheet';

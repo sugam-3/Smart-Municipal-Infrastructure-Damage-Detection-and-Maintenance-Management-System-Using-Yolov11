@@ -19,6 +19,16 @@ export type NewInspection = {
   client_request_id: string;
 };
 
+/** Adds the photo to a multipart form the way each platform needs it. */
+export async function appendPhoto(form: FormData, photo: PickedPhoto): Promise<void> {
+  if (Platform.OS === 'web') {
+    form.append('photo', await (await fetch(photo.uri)).blob(), photo.fileName);
+  } else {
+    // React Native reads the file from its address when the request is sent.
+    form.append('photo', { uri: photo.uri, name: photo.fileName, type: 'image/jpeg' } as unknown as Blob);
+  }
+}
+
 /** The photo travels with the form fields in one multipart request. */
 export async function createInspection(
   input: NewInspection,
@@ -29,16 +39,7 @@ export async function createInspection(
   for (const [key, value] of Object.entries(input)) {
     if (value !== undefined && value !== null) form.append(key, String(value));
   }
-  if (Platform.OS === 'web') {
-    form.append('photo', await (await fetch(photo.uri)).blob(), photo.fileName);
-  } else {
-    // React Native reads the file from its address when the request is sent.
-    form.append('photo', {
-      uri: photo.uri,
-      name: photo.fileName,
-      type: 'image/jpeg',
-    } as unknown as Blob);
-  }
+  await appendPhoto(form, photo);
 
   const response = await api.post<{ data: Inspection }>('/inspections', form, {
     headers: Platform.OS === 'web' ? undefined : { 'Content-Type': 'multipart/form-data' },

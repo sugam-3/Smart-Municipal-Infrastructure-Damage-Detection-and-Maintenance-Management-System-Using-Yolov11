@@ -118,3 +118,47 @@ export type MapLocation = {
   captured_at: string;
   task: { id: number; reference_code: string; status: string } | null;
 };
+
+export type TaskStatus = 'pending' | 'assigned' | 'in_progress' | 'completed' | 'cancelled';
+export type TaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+/** One row of a task list. */
+export type TaskSummary = {
+  id: number;
+  reference_code: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  /** YYYY-MM-DD */
+  due_date: string | null;
+  inspection: {
+    id: number;
+    reference_code: string;
+    category: Inspection['category'];
+    overall_severity: Inspection['overall_severity'];
+    address: string | null;
+    ward_no: number | null;
+    latitude: number;
+    longitude: number;
+  };
+  officer: Person | null;
+  created_at: string;
+};
+
+export type TaskDetail = TaskSummary & {
+  instructions: string | null;
+  repair_remarks: string | null;
+  completed_at: string | null;
+  approved_at: string | null;
+  creator: Person;
+  approver: Person | null;
+  history: { from_status: string | null; to_status: string; note: string | null; user: Person; created_at: string }[];
+  images: InspectionImage[];
+  /** What this person may do next: start, complete, add_photo, assign, reassign, edit, cancel. */
+  allowed_actions: string[];
+};
+
+export type Officer = { id: number; full_name: string; phone: string | null; open_tasks: number };
+
+export type MaintenanceDashboard = {
+  stats: { assigned: number; in_progress: number; completed_this_month: number; overdue: number };
+};

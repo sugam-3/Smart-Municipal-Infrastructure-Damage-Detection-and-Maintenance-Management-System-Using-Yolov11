@@ -11,6 +11,9 @@ export type RootStackParamList = {
   NewInspection: { picked?: { latitude: number; longitude: number } } | undefined;
   PickLocation: { latitude?: number; longitude?: number } | undefined;
   InspectionDetail: { id: number; justSaved?: boolean };
+  TaskDetail: { id: number };
+  /** Create a request for an inspection, or edit an existing task. */
+  TaskForm: { inspectionId: number } | { taskId: number };
 };
 
 export type EngineerTabParamList = {

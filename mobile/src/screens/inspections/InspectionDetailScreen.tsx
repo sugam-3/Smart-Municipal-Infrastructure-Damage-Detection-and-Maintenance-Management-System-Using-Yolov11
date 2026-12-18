@@ -1,8 +1,9 @@
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { useAuth } from '../../auth/AuthContext';
 import { parseApiError } from '../../api/errors';
 import { getDetections, getInspection, retryDetection, reviewInspection } from '../../api/inspections';
 import type { DetectionResult, Inspection } from '../../api/types';
@@ -50,6 +51,8 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 export function InspectionDetailScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<RouteProp<RootStackParamList, 'InspectionDetail'>>();
+  const { state: auth } = useAuth();
+  const isEngineer = auth.status === 'signedIn' && auth.user.role === 'engineer';
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [result, setResult] = useState<DetectionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,9 +78,12 @@ export function InspectionDetailScreen() {
     }
   }, [params.id]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Reload on coming back, because a task may have been created or changed meanwhile.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   const photo = inspection?.images.find((image) => image.kind === 'inspection') ?? null;
   const detections = result?.detections ?? [];
@@ -310,23 +316,46 @@ export function InspectionDetailScreen() {
           </Fact>
 
           <SectionHeader label="Maintenance" />
-          {inspection.tasks.length === 0 ? (
-            <View style={styles.gap}>
-              <AppText color="textSecondary">
-                No maintenance request is linked to this inspection. Requests are created from the Tasks tab,
-                which comes in a later step.
-              </AppText>
-            </View>
-          ) : (
-            inspection.tasks.map((task) => (
-              <ListRow
-                key={task.id}
-                title={task.reference_code}
-                mono
-                right={<StatusLabel kind="task" status={task.status} />}
-              />
-            ))
-          )}
+          {inspection.tasks.map((task) => (
+            <ListRow
+              key={task.id}
+              title={task.reference_code}
+              mono
+              right={<StatusLabel kind="task" status={task.status} />}
+              onPress={() => navigation.navigate('TaskDetail', { id: task.id })}
+            />
+          ))}
+          {(() => {
+            const open = inspection.tasks.some((t) => ['pending', 'assigned', 'in_progress'].includes(t.status));
+            if (open) return null;
+            if (inspection.status === 'reviewed' && inspection.review_outcome === 'maintenance_required') {
+              return (
+                <View style={styles.gap}>
+                  {inspection.tasks.length === 0 && (
+                    <AppText color="textSecondary">This inspection needs repair, but no request has been made.</AppText>
+                  )}
+                  {isEngineer && (
+                    <Button
+                      label="Request maintenance"
+                      icon="wrench-outline"
+                      fullWidth
+                      onPress={() => navigation.navigate('TaskForm', { inspectionId: inspection.id })}
+                    />
+                  )}
+                </View>
+              );
+            }
+            if (inspection.tasks.length > 0) return null;
+            return (
+              <View style={styles.gap}>
+                <AppText color="textSecondary">
+                  {inspection.status === 'reviewed'
+                    ? 'This inspection was closed without repair.'
+                    : 'Maintenance can be requested after the inspection is reviewed as "Repair needed".'}
+                </AppText>
+              </View>
+            );
+          })()}
         </>
       )}
 
