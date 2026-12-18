@@ -5,6 +5,8 @@ import { useAuth } from '../auth/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { PendingApprovalScreen } from '../screens/auth/PendingApprovalScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
+import { AuditLogScreen } from '../screens/admin/AuditLogScreen';
+import { UserDetailScreen } from '../screens/admin/UserDetailScreen';
 import { TaskDetailScreen } from '../screens/tasks/TaskDetailScreen';
 import { TaskFormScreen } from '../screens/tasks/TaskFormScreen';
 import { PickLocationScreen } from '../screens/map/PickLocationScreen';
@@ -58,7 +60,14 @@ export function RootNavigator() {
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
         </>
       ) : (
-        <Stack.Screen name="AdminTabs" component={AdminTabs} />
+        <>
+          <Stack.Screen name="AdminTabs" component={AdminTabs} />
+          <Stack.Screen name="UserDetail" component={UserDetailScreen} />
+          <Stack.Screen name="AuditLog" component={AuditLogScreen} />
+          <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
+          <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
+          <Stack.Screen name="TaskForm" component={TaskFormScreen} />
+        </>
       )}
     </Stack.Navigator>
   );

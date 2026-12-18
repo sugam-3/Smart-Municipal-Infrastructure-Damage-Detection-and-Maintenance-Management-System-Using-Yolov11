@@ -162,3 +162,30 @@ export type Officer = { id: number; full_name: string; phone: string | null; ope
 export type MaintenanceDashboard = {
   stats: { assigned: number; in_progress: number; completed_this_month: number; overdue: number };
 };
+
+export type AuditEntry = {
+  id: number;
+  actor: Person | null;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  details: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export type AdminDashboard = {
+  users: { active_by_role: Record<Role, number>; pending_approval: number; disabled: number };
+  inspections: {
+    total: number;
+    by_category: Record<string, number>;
+    by_severity: Record<string, number>;
+    by_status: Record<string, number>;
+    no_ward: number;
+  };
+  wards: { ward_no: number; inspections: number; serious: number }[];
+  tasks: { by_status: Record<string, number>; overdue: number };
+  reports: { inspections_with_reports: number };
+  trend: { month: string; inspections: number; tasks_completed: number }[];
+  recent_activity: AuditEntry[];
+  system: { detection_provider: string; detection_is_simulated: boolean };
+};

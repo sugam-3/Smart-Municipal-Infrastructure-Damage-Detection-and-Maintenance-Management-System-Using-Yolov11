@@ -41,6 +41,11 @@ const SEVERITY_OPTIONS: { value: SeverityFilter; label: string }[] = [
 
 /** Every inspection, newest first, with search and filters. */
 export function InspectionsListScreen() {
+  return <InspectionsList />;
+}
+
+/** `embedded` leaves out the title and the top edge, for use inside another screen. */
+export function InspectionsList({ embedded = false }: { embedded?: boolean }) {
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<EngineerTabParamList, 'Inspections'>>();
 
@@ -137,7 +142,13 @@ export function InspectionsListScreen() {
 
   const header = (
     <View>
-      <ScreenHeader title="Inspections" subtitle={firstLoad ? undefined : `${total} ${total === 1 ? 'record' : 'records'}`} />
+      {embedded ? (
+        <AppText variant="meta" color="textSecondary" style={styles.count}>
+          {firstLoad ? ' ' : `${total} ${total === 1 ? 'record' : 'records'}`}
+        </AppText>
+      ) : (
+        <ScreenHeader title="Inspections" subtitle={firstLoad ? undefined : `${total} ${total === 1 ? 'record' : 'records'}`} />
+      )}
       <TextField label="Search" value={search} onChangeText={setSearch} hint="Reference code or address" autoCorrect={false} autoCapitalize="none" />
       <View style={styles.strip}>
         <TabStrip label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
@@ -164,7 +175,7 @@ export function InspectionsListScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
+    <SafeAreaView style={styles.root} edges={embedded ? [] : ['top']}>
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
@@ -215,6 +226,7 @@ export function InspectionsListScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  count: { paddingVertical: spacing.sm },
   strip: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   mine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
   message: { gap: spacing.md, paddingVertical: spacing.md },

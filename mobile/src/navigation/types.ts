@@ -7,11 +7,13 @@ export type RootStackParamList = {
   // Signed in, one set of tabs per role
   EngineerTabs: import('@react-navigation/native').NavigatorScreenParams<EngineerTabParamList> | undefined;
   OfficerTabs: undefined;
-  AdminTabs: undefined;
+  AdminTabs: import('@react-navigation/native').NavigatorScreenParams<AdminTabParamList> | undefined;
   NewInspection: { picked?: { latitude: number; longitude: number } } | undefined;
   PickLocation: { latitude?: number; longitude?: number } | undefined;
   InspectionDetail: { id: number; justSaved?: boolean };
   TaskDetail: { id: number };
+  UserDetail: { id: number };
+  AuditLog: undefined;
   /** Create a request for an inspection, or edit an existing task. */
   TaskForm: { inspectionId: number } | { taskId: number };
 };
@@ -32,7 +34,7 @@ export type OfficerTabParamList = {
 
 export type AdminTabParamList = {
   Overview: undefined;
-  Users: undefined;
+  Users: { status?: 'pending' } | undefined;
   Records: undefined;
   Analytics: undefined;
 };

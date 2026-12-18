@@ -18,3 +18,4 @@ export { InspectionRow } from './InspectionRow';
 export { TabStrip } from './TabStrip';
 export { TaskRow } from './TaskRow';
 export { TextSheet } from './TextSheet';
+export { BarRow } from './BarRow';

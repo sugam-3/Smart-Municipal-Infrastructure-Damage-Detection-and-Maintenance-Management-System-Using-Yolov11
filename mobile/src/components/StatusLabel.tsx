@@ -21,11 +21,17 @@ const TASK: Record<string, Tone> = {
   cancelled: { label: 'Cancelled', color: 'textSecondary' },
 };
 
-type Props = { kind: 'inspection' | 'task'; status: string };
+const ACCOUNT: Record<string, Tone> = {
+  pending: { label: 'Awaiting approval', color: 'warning' },
+  active: { label: 'Active', color: 'success' },
+  disabled: { label: 'Disabled', color: 'textSecondary' },
+};
+
+type Props = { kind: 'inspection' | 'task' | 'account'; status: string };
 
 /** A small square and a word. Not a pill. */
 export function StatusLabel({ kind, status }: Props) {
-  const tone = (kind === 'inspection' ? INSPECTION : TASK)[status] ?? {
+  const tone = (kind === 'inspection' ? INSPECTION : kind === 'task' ? TASK : ACCOUNT)[status] ?? {
     label: status,
     color: 'textSecondary' as ColorName,
   };

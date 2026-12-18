@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { listTasks } from '../../api/tasks';
 import type { TaskStatus } from '../../api/types';
-import { Button, EmptyState, FormMessage, ScreenHeader, TabStrip, TaskRow } from '../../components';
+import { AppText, Button, EmptyState, FormMessage, ScreenHeader, TabStrip, TaskRow } from '../../components';
 import { usePagedList } from '../../hooks/usePagedList';
 import type { RootStackParamList } from '../../navigation/types';
 import { colors, spacing } from '../../theme';
@@ -23,10 +23,12 @@ type Props = {
   emptyMessage: (option: TaskOption) => string;
   /** Shown between the title and the filter strip, such as a few figures. */
   header?: ReactNode;
+  /** Leaves out the title and the top edge, for use inside another screen. */
+  embedded?: boolean;
 };
 
 /** A paged list of maintenance tasks with a status filter. Used by the engineer and the officer. */
-export function TaskList({ title, subtitle, options, showOfficer, emptyMessage, header }: Props) {
+export function TaskList({ title, subtitle, options, showOfficer, emptyMessage, header, embedded = false }: Props) {
   const navigation = useNavigation<Nav>();
   const [choice, setChoice] = useState(options[0].value);
   const option = options.find((o) => o.value === choice) ?? options[0];
@@ -35,7 +37,13 @@ export function TaskList({ title, subtitle, options, showOfficer, emptyMessage, 
 
   const top = (
     <View>
+      {embedded ? (
+        <AppText variant="meta" color="textSecondary" style={styles.count}>
+          {list.firstLoad ? ' ' : `${list.total} ${list.total === 1 ? 'task' : 'tasks'}`}
+        </AppText>
+      ) : (
       <ScreenHeader title={title} subtitle={list.firstLoad ? subtitle : (subtitle ? `${subtitle} · ` : '') + `${list.total} ${list.total === 1 ? 'task' : 'tasks'}`} />
+      )}
       {header}
       {options.length > 1 && (
         <View style={styles.strip}>
@@ -52,7 +60,7 @@ export function TaskList({ title, subtitle, options, showOfficer, emptyMessage, 
   );
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
+    <SafeAreaView style={styles.root} edges={embedded ? [] : ['top']}>
       <FlatList
         data={list.items}
         keyExtractor={(task) => String(task.id)}
@@ -82,6 +90,7 @@ export function TaskList({ title, subtitle, options, showOfficer, emptyMessage, 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  count: { paddingVertical: spacing.sm },
   strip: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   message: { gap: spacing.md, paddingVertical: spacing.md },
   wait: { marginTop: spacing.xl },
