@@ -18,7 +18,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 /** The administrator's start screen: what needs a decision, system figures and recent activity. */
 export function AdminOverviewScreen() {
   const navigation = useNavigation<Nav>();
-  const { state, signOut } = useAuth();
+  const { state } = useAuth();
   const name = state.status === 'signedIn' ? state.user.full_name : '';
   const [data, setData] = useState<AdminDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,8 +60,7 @@ export function AdminOverviewScreen() {
       <ScreenHeader
         title="Overview"
         subtitle={name}
-        // Temporary: the Profile screen in step 4.9 takes over signing out.
-        right={<Button label="Sign out" variant="quiet" icon="logout" onPress={signOut} />}
+        right={<Button label="Profile" variant="quiet" icon="account-outline" onPress={() => navigation.navigate('Profile')} />}
       />
       {!data && !error && <ActivityIndicator color={colors.primary} style={styles.wait} />}
       {error && (

@@ -15,9 +15,13 @@ class ReportSummarySchema(Schema):
     version = fields.Integer()
     created_at = UtcDateTime()
     generated_by = fields.Nested(PersonSchema, attribute="generator")
+    inspection_code = fields.Method("get_inspection_code")
     category = fields.Method("get_category")
     overall_severity = fields.Method("get_severity")
     is_simulated = fields.Method("get_simulated")
+
+    def get_inspection_code(self, report):
+        return report.snapshot["inspection_code"]
 
     def get_category(self, report):
         return report.snapshot["category"]

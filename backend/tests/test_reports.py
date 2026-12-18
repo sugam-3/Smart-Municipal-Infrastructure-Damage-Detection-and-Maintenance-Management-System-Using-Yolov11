@@ -60,6 +60,7 @@ def test_review_adds_a_version_and_old_one_stays_unchanged(client, engineer):
     history = client.get(f"/api/reports?inspection_id={item['id']}", headers=headers).get_json()
     assert [r["version"] for r in history["data"]] == [2, 1]
     assert "snapshot" not in history["data"][0]
+    assert history["data"][0]["inspection_code"] == item["reference_code"]
     detail = client.get(f"/api/reports/{second.id}", headers=headers).get_json()["data"]
     assert detail["snapshot"]["review"]["outcome"] == "maintenance_required"
 

@@ -4,10 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader, TabStrip } from '../../components';
 import { InspectionsList } from '../inspections/InspectionsListScreen';
+import { ReportsList } from '../reports/ReportsList';
 import { TaskList, type TaskOption } from '../tasks/TaskList';
 import { colors, spacing } from '../../theme';
 
-type Kind = 'inspections' | 'tasks';
+type Kind = 'inspections' | 'tasks' | 'reports';
 
 const TASK_OPTIONS: TaskOption[] = [
   { value: 'all', label: 'All' },
@@ -31,6 +32,7 @@ export function RecordsScreen() {
             options={[
               { value: 'inspections', label: 'Inspections' },
               { value: 'tasks', label: 'Maintenance tasks' },
+              { value: 'reports', label: 'Reports' },
             ]}
             value={kind}
             onChange={setKind}
@@ -40,6 +42,8 @@ export function RecordsScreen() {
       <View style={styles.list}>
         {kind === 'inspections' ? (
           <InspectionsList embedded />
+        ) : kind === 'reports' ? (
+          <ReportsList />
         ) : (
           <TaskList title="Tasks" embedded options={TASK_OPTIONS} showOfficer emptyMessage={() => 'No maintenance task matches this filter.'} />
         )}

@@ -189,3 +189,59 @@ export type AdminDashboard = {
   recent_activity: AuditEntry[];
   system: { detection_provider: string; detection_is_simulated: boolean };
 };
+
+export type ReportSummary = {
+  id: number;
+  reference_code: string;
+  inspection_id: number;
+  inspection_code: string;
+  version: number;
+  created_at: string;
+  generated_by: Person | null;
+  category: Inspection['category'];
+  overall_severity: Inspection['overall_severity'];
+  is_simulated: boolean;
+};
+
+/** The saved content of one report version. It never changes after it is made. */
+export type ReportDetail = ReportSummary & {
+  snapshot: {
+    inspection_code: string;
+    category: Inspection['category'];
+    description: string | null;
+    location: {
+      latitude: number;
+      longitude: number;
+      source: 'gps' | 'manual';
+      accuracy_m: number | null;
+      ward_no: number | null;
+      address: string | null;
+    };
+    captured_at: string;
+    engineer: Person | null;
+    status: string;
+    overall_severity: Inspection['overall_severity'];
+    detection: {
+      status: string;
+      provider: string;
+      is_simulated: boolean;
+      model: { name: string; version: string };
+      detections: {
+        id: number;
+        class_name: string;
+        confidence: number;
+        severity: string;
+        system_severity: string;
+        severity_source: string;
+        changes: { old_severity: string; new_severity: string; reason: string; by: Person | null; at: string }[];
+      }[];
+    } | null;
+    review: {
+      outcome: 'maintenance_required' | 'no_action';
+      remarks: string | null;
+      reviewer: Person | null;
+      reviewed_at: string | null;
+    } | null;
+    generated_at: string;
+  };
+};

@@ -4,13 +4,12 @@ import { EngineerHomeScreen } from '../screens/home/EngineerHomeScreen';
 import { InspectionsListScreen } from '../screens/inspections/InspectionsListScreen';
 import { MapScreen } from '../screens/map/MapScreen';
 import { EngineerTasksScreen } from '../screens/tasks/EngineerTasksScreen';
-import { placeholder } from '../screens/PlaceholderScreen';
+import { MoreScreen } from '../screens/profile/MoreScreen';
 import { tabIcon, useTabBarOptions } from './tabOptions';
 import type { EngineerTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<EngineerTabParamList>();
 
-const More = placeholder('More', 'Reports, your profile and settings.');
 
 export function EngineerTabs() {
   return (
@@ -19,7 +18,7 @@ export function EngineerTabs() {
       <Tab.Screen name="Inspections" component={InspectionsListScreen} options={{ tabBarIcon: tabIcon('clipboard-text-outline') }} />
       <Tab.Screen name="Map" component={MapScreen} options={{ tabBarIcon: tabIcon('map-outline') }} />
       <Tab.Screen name="Tasks" component={EngineerTasksScreen} options={{ tabBarIcon: tabIcon('wrench-outline') }} />
-      <Tab.Screen name="More" component={More} options={{ tabBarIcon: tabIcon('dots-horizontal') }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarIcon: tabIcon('dots-horizontal') }} />
     </Tab.Navigator>
   );
 }

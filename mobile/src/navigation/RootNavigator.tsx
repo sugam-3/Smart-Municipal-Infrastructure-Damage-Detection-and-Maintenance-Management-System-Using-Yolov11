@@ -5,6 +5,9 @@ import { useAuth } from '../auth/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { PendingApprovalScreen } from '../screens/auth/PendingApprovalScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
+import { ProfileScreen } from '../screens/profile/ProfileScreen';
+import { ReportDetailScreen } from '../screens/reports/ReportDetailScreen';
+import { ReportsScreen } from '../screens/reports/ReportsScreen';
 import { AuditLogScreen } from '../screens/admin/AuditLogScreen';
 import { UserDetailScreen } from '../screens/admin/UserDetailScreen';
 import { TaskDetailScreen } from '../screens/tasks/TaskDetailScreen';
@@ -52,12 +55,16 @@ export function RootNavigator() {
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
           <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
           <Stack.Screen name="TaskForm" component={TaskFormScreen} />
+          <Stack.Screen name="ReportDetail" component={ReportDetailScreen} />
+          <Stack.Screen name="Reports" component={ReportsScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
         </>
       ) : state.user.role === 'officer' ? (
         <>
           <Stack.Screen name="OfficerTabs" component={OfficerTabs} />
           <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
+          <Stack.Screen name="ReportDetail" component={ReportDetailScreen} />
         </>
       ) : (
         <>
@@ -67,6 +74,8 @@ export function RootNavigator() {
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
           <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
           <Stack.Screen name="TaskForm" component={TaskFormScreen} />
+          <Stack.Screen name="ReportDetail" component={ReportDetailScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
         </>
       )}
     </Stack.Navigator>

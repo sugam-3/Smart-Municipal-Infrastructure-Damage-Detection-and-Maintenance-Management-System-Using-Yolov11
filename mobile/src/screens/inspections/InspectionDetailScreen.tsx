@@ -5,8 +5,9 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../../auth/AuthContext';
 import { parseApiError } from '../../api/errors';
+import { listReportVersions } from '../../api/reports';
 import { getDetections, getInspection, retryDetection, reviewInspection } from '../../api/inspections';
-import type { DetectionResult, Inspection } from '../../api/types';
+import type { DetectionResult, Inspection, ReportSummary } from '../../api/types';
 import {
   AppText,
   Button,
@@ -54,6 +55,7 @@ export function InspectionDetailScreen() {
   const { state: auth } = useAuth();
   const isEngineer = auth.status === 'signedIn' && auth.user.role === 'engineer';
   const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [reports, setReports] = useState<ReportSummary[]>([]);
   const [result, setResult] = useState<DetectionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -73,6 +75,7 @@ export function InspectionDetailScreen() {
       const record = await getInspection(params.id);
       setInspection(record);
       setResult(await getDetections(params.id));
+      setReports(await listReportVersions(params.id).catch(() => []));
     } catch (failure) {
       setError(parseApiError(failure).message);
     }
@@ -314,6 +317,18 @@ export function InspectionDetailScreen() {
           <Fact label="Engineer">
             <AppText>{inspection.engineer.full_name}</AppText>
           </Fact>
+
+          {reports.length > 0 && (
+            <>
+              <SectionHeader label="Report" />
+              <ListRow
+                title={`${reports[0].reference_code}, version ${reports[0].version}`}
+                meta={reports.length > 1 ? `${reports.length} versions saved. Open the newest.` : 'Open the saved report and its PDF'}
+                icon="file-document-outline"
+                onPress={() => navigation.navigate('ReportDetail', { id: reports[0].id })}
+              />
+            </>
+          )}
 
           <SectionHeader label="Maintenance" />
           {inspection.tasks.map((task) => (

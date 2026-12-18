@@ -13,6 +13,9 @@ export type RootStackParamList = {
   InspectionDetail: { id: number; justSaved?: boolean };
   TaskDetail: { id: number };
   UserDetail: { id: number };
+  Reports: undefined;
+  ReportDetail: { id: number };
+  Profile: undefined;
   AuditLog: undefined;
   /** Create a request for an inspection, or edit an existing task. */
   TaskForm: { inspectionId: number } | { taskId: number };

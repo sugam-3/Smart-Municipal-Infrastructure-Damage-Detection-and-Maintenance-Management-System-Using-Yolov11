@@ -28,6 +28,8 @@ type AuthValue = {
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   retry: () => Promise<void>;
+  /** Keep the signed-in session but with new details, and a new token after a password change. */
+  updateSession: (user: User, token?: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -92,9 +94,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await endSession(null);
   }, [endSession]);
 
+  const updateSession = useCallback(async (user: User, token?: string) => {
+    if (token) {
+      await tokenStorage.set(token);
+      setAuthToken(token);
+    }
+    setState({ status: 'signedIn', user });
+  }, []);
+
   const value = useMemo(
-    () => ({ state, notice, signIn, signOut, retry: restore }),
-    [state, notice, signIn, signOut, restore],
+    () => ({ state, notice, signIn, signOut, retry: restore, updateSession }),
+    [state, notice, signIn, signOut, restore, updateSession],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

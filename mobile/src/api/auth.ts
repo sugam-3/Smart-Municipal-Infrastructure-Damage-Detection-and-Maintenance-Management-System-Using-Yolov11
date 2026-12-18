@@ -28,3 +28,14 @@ export async function getMe(): Promise<User> {
 export async function logout(): Promise<void> {
   await api.post('/auth/logout');
 }
+
+export async function updateProfile(input: { full_name: string; phone: string | null }): Promise<User> {
+  const response = await api.put<{ data: User }>('/auth/me', input);
+  return response.data.data;
+}
+
+/** Changing the password ends every other session, so the server returns a fresh token. */
+export async function changePassword(current_password: string, new_password: string): Promise<LoginResult> {
+  const response = await api.put<{ data: LoginResult }>('/auth/password', { current_password, new_password });
+  return response.data.data;
+}
