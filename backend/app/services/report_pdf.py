@@ -1,4 +1,5 @@
 """Turns a saved report into a PDF. Only the snapshot is used, plus the photo."""
+import re
 from io import BytesIO
 from xml.sax.saxutils import escape
 
@@ -29,8 +30,19 @@ TITLE = ParagraphStyle("title", parent=BODY, fontName="Helvetica-Bold", fontSize
 NOTICE = ParagraphStyle("notice", parent=BODY, fontName="Helvetica-Bold", textColor=colors.HexColor("#8A5A00"))
 
 
+# The PDF uses the built-in Helvetica font, which has no Devanagari (Nepali) letters and
+# cannot join them correctly. Drawing them would print wrong shapes, so each run of such
+# text is replaced by a clear marker. The full text stays in the app and in the report data.
+UNSUPPORTED_RUN = re.compile(r"[^\u0000-\u024F\u2000-\u206F\u20A0-\u20CF]+")
+MARKER = "[text not shown in PDF]"
+
+
+def printable(value):
+    return UNSUPPORTED_RUN.sub(MARKER, str(value))
+
+
 def text(value, default="-"):
-    return escape(str(value)) if value not in (None, "") else default
+    return escape(printable(value)) if value not in (None, "") else default
 
 
 def p(value, style=BODY):

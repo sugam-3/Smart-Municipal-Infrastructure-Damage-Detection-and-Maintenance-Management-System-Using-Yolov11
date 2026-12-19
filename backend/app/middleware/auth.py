@@ -1,6 +1,7 @@
 """Login checks and role checks for protected routes."""
 from functools import wraps
 
+from flask import current_app, request
 from flask_jwt_extended import current_user, verify_jwt_in_request
 
 from app import constants as c
@@ -16,15 +17,30 @@ def roles_required(*roles):
     def decorator(view):
         @wraps(view)
         def wrapper(*args, **kwargs):
-            verify_jwt_in_request()
-            # The role comes from the database, never from the request.
-            if current_user.role not in roles:
-                raise ApiError(403, "forbidden", "Your role cannot do this.")
+            check_roles(roles)
             return view(*args, **kwargs)
 
+        # Lets check_access() find the rule before the request body is parsed.
+        wrapper.allowed_roles = roles
         return wrapper
 
     return decorator
+
+
+def check_roles(roles):
+    verify_jwt_in_request()
+    # The role comes from the database, never from the request.
+    if current_user.role not in roles:
+        raise ApiError(403, "forbidden", "Your role cannot do this.")
+
+
+def check_access():
+    """Runs before every request. Without it, the request body would be validated
+    first, and someone not allowed in would learn about the fields of the route."""
+    view = current_app.view_functions.get(request.endpoint)
+    roles = getattr(view, "allowed_roles", None)
+    if roles is not None and request.method != "OPTIONS":
+        check_roles(roles)
 
 
 login_required = roles_required(*c.ROLES)

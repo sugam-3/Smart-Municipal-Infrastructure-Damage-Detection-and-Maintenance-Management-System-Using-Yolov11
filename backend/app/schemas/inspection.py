@@ -108,6 +108,28 @@ class InspectionQuery(PageQuery):
     q = fields.String(validate=validate.Length(max=100))
 
 
+class NearbyQuery(Schema):
+    latitude = fields.Float(required=True, validate=latitude_rule)
+    longitude = fields.Float(required=True, validate=longitude_rule)
+    category = fields.String(validate=category_rule)
+    exclude_id = fields.Integer()
+
+
+class NearbySchema(Schema):
+    id = fields.Integer()
+    reference_code = fields.String()
+    category = fields.String()
+    status = fields.String()
+    overall_severity = fields.String(allow_none=True)
+    address = fields.String(allow_none=True)
+    created_at = UtcDateTime()
+    distance_m = fields.Float()
+
+
+class NearbyResponse(Schema):
+    data = fields.List(fields.Nested(NearbySchema))
+
+
 class PersonSchema(Schema):
     id = fields.Integer()
     full_name = fields.String()

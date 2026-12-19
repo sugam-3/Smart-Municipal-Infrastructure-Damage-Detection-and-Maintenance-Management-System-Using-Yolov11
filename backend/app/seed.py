@@ -190,6 +190,10 @@ def seed_database(password):
             )
         )
         db.session.commit()
+        # Sample inspections get a first report, so the Reports screen is not empty.
+        from app.services import reports
+
+        reports.backfill(users["admin"])
     except Exception:
         db.session.rollback()  # all or nothing
         raise
@@ -223,3 +227,29 @@ def backfill_reports_command():
     if admin is None:
         raise click.ClickException("No active administrator found.")
     click.echo(f"Reports created: {reports.backfill(admin)}")
+
+
+@click.command("reset-demo")
+@click.option("--yes", is_flag=True, help="Confirm that ALL data and uploaded photos will be erased.")
+@with_appcontext
+def reset_demo_command(yes):
+    """Erase every record and uploaded photo, then load the sample data again."""
+    import shutil
+    from pathlib import Path
+
+    from flask import current_app
+
+    password = os.environ.get("SEED_PASSWORD", "")
+    if len(password) < 8:
+        raise click.ClickException("Set SEED_PASSWORD (at least 8 characters) in backend/.env.")
+    if not yes:
+        raise click.ClickException("This erases everything. Run again with --yes to confirm.")
+    for table in reversed(db.metadata.sorted_tables):
+        db.session.execute(table.delete())
+    db.session.commit()
+    uploads = Path(current_app.config["UPLOAD_FOLDER"])
+    if uploads.exists():
+        for child in uploads.iterdir():
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
+    seed_database(password)
+    click.echo("Demo data reset. Accounts are the same as after `flask seed`.")

@@ -5,6 +5,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
 from app.models import User
+from app.middleware import throttle
 from app.services import audit
 from app.utils.errors import ApiError
 
@@ -23,6 +24,7 @@ def _email_taken():
 
 def register(full_name, email, password, phone=None):
     """Create a pending account with no role. An administrator approves it."""
+    throttle.check_register()
     if User.query.filter_by(email=email).first():
         raise _email_taken()
     user = User(
@@ -51,14 +53,17 @@ def issue_token(user):
 
 
 def login(email, password):
+    throttle.check_login(email)
     user = User.query.filter_by(email=email).first()
     stored = user.password_hash if user else _DUMMY_HASH
     if not check_password_hash(stored, password) or user is None:
+        throttle.login_failed(email)
         raise ApiError(401, "invalid_credentials", "Email or password is incorrect.")
     if user.account_status == "pending":
         raise ApiError(403, "account_pending", "Your account is awaiting approval.")
     if user.account_status != "active":
         raise ApiError(403, "account_disabled", "Your account is disabled.")
+    throttle.login_succeeded(email)
     audit.record(user, "login", "user", user.id)
     db.session.commit()
     return issue_token(user)

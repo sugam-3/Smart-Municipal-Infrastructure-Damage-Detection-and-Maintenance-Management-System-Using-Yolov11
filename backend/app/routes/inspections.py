@@ -11,10 +11,13 @@ from app.schemas.inspection import (
     InspectionQuery,
     InspectionResponse,
     InspectionUpdateSchema,
+    NearbyQuery,
+    NearbyResponse,
     PhotoSchema,
     ReviewSchema,
 )
 from app.services import detection as detection_service
+from app.services import duplicates as duplicate_service
 from app.services import inspections as inspection_service
 
 inspections_bp = Blueprint(
@@ -31,6 +34,16 @@ def list_inspections(filters):
     """List inspections, newest first"""
     items, meta = inspection_service.list_inspections(current_user, **filters)
     return {"data": items, "meta": meta}
+
+
+@inspections_bp.route("/nearby", methods=["GET"])
+@inspections_bp.doc(security=SECURED)
+@inspections_bp.arguments(NearbyQuery, location="query")
+@inspections_bp.response(200, NearbyResponse)
+@roles_required("engineer", "admin")
+def nearby_inspections(filters):
+    """Inspections already recorded within the duplicate radius of a point"""
+    return {"data": duplicate_service.nearby(**filters)}
 
 
 @inspections_bp.route("", methods=["POST"])
