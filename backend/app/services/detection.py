@@ -4,7 +4,7 @@ from flask import current_app
 from app.detection import DetectionError, get_provider
 from app.extensions import db
 from app.models import Detection, DetectionRun
-from app.services import audit, reports, severity
+from app.services import audit, measurement, reports, severity
 from app.services.images import file_on_disk
 from app.utils.errors import ApiError
 from app.utils.time import utcnow
@@ -34,12 +34,14 @@ def run_detection(user, inspection):
     try:
         result = provider.detect(str(file_on_disk(image)), inspection.category)
         rows = []
+        scale = measurement.mm_per_px(inspection)
         for found in result.detections:
             box = (found.x1, found.y1, found.x2, found.y2)
-            level = severity.rule_severity(found.class_name, box, image.width, image.height)
+            level, _ = severity.evaluate(found.class_name, box, image.width, image.height, scale)
             rows.append(Detection(
                 class_name=found.class_name, confidence=found.confidence,
                 x1=found.x1, y1=found.y1, x2=found.x2, y2=found.y2,
+                polygon_json=found.polygon,
                 severity=level, system_severity=level, severity_source="rule",
             ))
     except Exception as error:
@@ -71,6 +73,7 @@ def contract(inspection):
     run = latest_run(inspection)
     if run is None:
         raise ApiError(404, "no_detection", "Detection has not run for this inspection.")
+    scale = measurement.mm_per_px(inspection)
     return {
         "status": run.status,
         "error": run.error_message,
@@ -82,6 +85,9 @@ def contract(inspection):
             {
                 "id": d.id, "class_name": d.class_name, "confidence": float(d.confidence),
                 "bbox": {"x1": d.x1, "y1": d.y1, "x2": d.x2, "y2": d.y2},
+                "size_mm": measurement.box_size_mm(scale, d.x1, d.y1, d.x2, d.y2),
+                "polygon": d.polygon_json,
+                "area_mm2": measurement.polygon_area_mm2(scale, d.polygon_json),
                 "severity": d.severity, "system_severity": d.system_severity,
                 "severity_source": d.severity_source,
             }

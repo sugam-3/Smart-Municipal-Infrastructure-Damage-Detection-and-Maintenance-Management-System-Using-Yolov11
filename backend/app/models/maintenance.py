@@ -13,6 +13,10 @@ class MaintenanceTask(db.Model):
     __table_args__ = (
         one_of("status", c.TASK_STATUSES),
         one_of("priority", c.TASK_PRIORITIES),
+        db.CheckConstraint(
+            "verification_outcome IS NULL OR verification_outcome IN ('verified', 'flagged', 'needs_review')",
+            name="verification_outcome_valid",
+        ),
         db.Index(None, "assigned_to", "status"),
     )
 
@@ -29,6 +33,10 @@ class MaintenanceTask(db.Model):
     repair_remarks = db.Column(db.Text)
     due_date = db.Column(db.Date)
     completed_at = db.Column(db.DateTime)
+    # Repair checks made when the task was completed (see services/repair_check.py).
+    verification_outcome = db.Column(db.String(15))
+    verification_json = db.Column(db.JSON)
+    verified_at = db.Column(db.DateTime)
     created_at = created_at_column()
     updated_at = updated_at_column()
 

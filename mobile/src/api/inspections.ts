@@ -2,7 +2,7 @@ import { isAxiosError } from 'axios';
 import { Platform } from 'react-native';
 
 import { api } from './client';
-import type { DetectionResult, Inspection, InspectionSummary, PageMeta } from './types';
+import type { Calibration, DetectionResult, Inspection, InspectionSummary, NearbyInspection, PageMeta, SummaryDraft } from './types';
 
 export type PickedPhoto = { uri: string; width: number; height: number; fileName: string };
 
@@ -103,4 +103,48 @@ export async function listInspections(
   if (filters.q) params.q = filters.q;
   const response = await api.get<{ data: InspectionSummary[]; meta: PageMeta }>('/inspections', { params });
   return { items: response.data.data, meta: response.data.meta };
+}
+
+/** Inspections of the same kind already recorded within the duplicate radius of a point. */
+export async function findNearby(
+  latitude: number,
+  longitude: number,
+  category: Inspection['category'] | null,
+  excludeId?: number,
+): Promise<NearbyInspection[]> {
+  const response = await api.get<{ data: NearbyInspection[] }>('/inspections/nearby', {
+    params: { latitude, longitude, category: category ?? undefined, exclude_id: excludeId },
+  });
+  return response.data.data;
+}
+
+export type ScaleMarks = { x1: number; y1: number; x2: number; y2: number; length_mm: number };
+
+/** Saves the scale: two points on the photo that are length_mm apart in real life. */
+export async function setScale(id: number, marks: ScaleMarks): Promise<Calibration | null> {
+  const response = await api.put<{ data: Inspection }>(`/inspections/${id}/calibration`, marks);
+  return response.data.data.calibration;
+}
+
+export async function clearScale(id: number): Promise<void> {
+  await api.delete(`/inspections/${id}/calibration`);
+}
+
+/** Looks up roads and schools or hospitals near the damage (OpenStreetMap, via the server). */
+export async function fetchContext(id: number): Promise<void> {
+  await api.post(`/inspections/${id}/context`);
+}
+
+/** A draft summary to edit. Nothing is saved until saveSummary. */
+export async function draftSummary(id: number): Promise<SummaryDraft> {
+  const response = await api.post<{ data: SummaryDraft }>(`/inspections/${id}/summary/draft`);
+  return response.data.data;
+}
+
+export async function saveSummary(
+  id: number,
+  text: string,
+  source: 'template' | 'gemini' | 'written',
+): Promise<void> {
+  await api.put(`/inspections/${id}/summary`, { text, source });
 }

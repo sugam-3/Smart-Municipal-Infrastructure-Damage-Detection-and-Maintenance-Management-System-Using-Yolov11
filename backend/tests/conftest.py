@@ -23,6 +23,9 @@ def app(tmp_path):
             "TESTING": True,
             "SQLALCHEMY_DATABASE_URI": url,
             "UPLOAD_FOLDER": str(tmp_path),
+            # Outside services stay off in tests whatever backend/.env says.
+            "OSM_CONTEXT_ENABLED": False,
+            "LLM_DRAFT_ENABLED": False,
         }
     )
     with app.app_context():

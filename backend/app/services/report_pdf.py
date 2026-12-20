@@ -115,6 +115,13 @@ def render(report):
     if s["description"]:
         out += [Paragraph("Engineer's notes", HEAD), p(s["description"])]
 
+    summ = s.get("summary")
+    if summ:
+        who = summ["by"]["full_name"] if summ["by"] else "an engineer"
+        how = ("The starting draft was written with Gemini (an outside AI service), then "
+               "checked and saved by " if summ["ai_assisted"] else "Written and saved by ")
+        out += [Paragraph("Summary", HEAD), p(summ["text"]), p(f"{how}{who}.", SMALL)]
+
     out.append(Paragraph("Detection result", HEAD))
     if det is None:
         out.append(p("Detection has not run."))
@@ -128,12 +135,38 @@ def render(report):
         if not det["detections"]:
             out.append(p("No damage was detected."))
         else:
-            rows = [[p(h, SMALL) for h in ("No.", "Class", "Confidence", "Severity", "Source")]]
+            rows = [[p(h, SMALL) for h in ("No.", "Class", "Confidence", "Severity", "Size (approx.)", "Source")]]
             for number, d in enumerate(det["detections"], start=1):
                 source = "Engineer" if d["severity_source"] == "engineer" else "Rule"
+                size = d.get("size_mm")
+                size_text = f"{size['width_mm']} x {size['height_mm']} mm" if size else "-"
                 rows.append([p(number), p(d["class_name"]), p(f"{d['confidence']:.0%}"),
-                             p(d["severity"]), p(source)])
-            out.append(grid(rows, [14 * mm, 50 * mm, 28 * mm, 30 * mm, 28 * mm]))
+                             p(d["severity"]), p(size_text), p(source)])
+            out.append(grid(rows, [12 * mm, 42 * mm, 24 * mm, 24 * mm, 40 * mm, 20 * mm]))
+            pr = s.get("priority")
+            if pr:
+                basis = ("real size from the photo scale" if pr["basis"] == "mm"
+                         else "the share of the photo covered, because no scale was set")
+                out.append(p(f"Priority: {pr['level']} (score {pr['score']} of 100). Severity judged on {basis}. "
+                             "Severity bands are a draft pending confirmation.", SMALL))
+            ctx = s.get("context")
+            if ctx:
+                road = ctx["road"]
+                road_text = (f"{road['class']} road" + (f" ({road['name']})" if road["name"] else "")
+                             if road else "no mapped road")
+                places = ", ".join(f"{q['kind']} {q['distance_m']} m" for q in ctx["places"]) or "none"
+                out.append(p(f"Surroundings (OpenStreetMap, within {ctx['road_radius_m']} m for the road and "
+                             f"{ctx['place_radius_m']} m for places): {road_text}; places nearby: {places}. "
+                             "Map data may be incomplete.", SMALL))
+            scale = s.get("scale")
+            if scale:
+                out.append(p(f"Scale: a {scale['length_mm']:g} mm reference spans {scale['length_px']:g} px on the photo "
+                             f"({scale['mm_per_px']:g} mm per px), marked by "
+                             f"{scale['set_by']['full_name'] if scale['set_by'] else 'unknown'}. "
+                             "Sizes are the width and height of each marked box, accurate only if the "
+                             "reference and the damage lie in the same plane.", SMALL))
+            else:
+                out.append(p("No scale was set on the photo, so sizes are not given.", SMALL))
             changes = [(n, d, c) for n, d in enumerate(det["detections"], 1) for c in d["changes"]]
             if changes:
                 out.append(Paragraph("Severity changes by engineer", HEAD))

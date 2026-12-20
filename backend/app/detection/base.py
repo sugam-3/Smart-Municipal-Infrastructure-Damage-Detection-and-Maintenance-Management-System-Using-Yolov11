@@ -16,11 +16,13 @@ class RawDetection:
     y1: int
     x2: int
     y2: int
+    # Outline of the damage as [[x, y], ...] in the same pixels (a segmentation model gives it).
+    polygon: list | None = None
 
 
 @dataclass
 class DetectionResult:
-    detections: list = field(default_factory=list)  # classes, confidences, boxes only
+    detections: list = field(default_factory=list)  # classes, confidences, boxes, optional outlines
 
 
 class DetectionProvider(ABC):

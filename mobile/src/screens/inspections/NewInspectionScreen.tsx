@@ -14,12 +14,13 @@ import {
   Icon,
   Screen,
   ScreenHeader,
+  NearbyNotice,
   SectionHeader,
   SegmentedControl,
   TextField,
 } from '../../components';
 import { CATEGORY_OPTIONS } from '../../inspections/labels';
-import { choosePhoto, takePhoto, type PhotoResult } from '../../inspections/photo';
+import { takePhoto, type PhotoResult } from '../../inspections/photo';
 import { useCurrentLocation } from '../../location/useCurrentLocation';
 import type { RootStackParamList } from '../../navigation/types';
 import { colors, radius, spacing } from '../../theme';
@@ -84,6 +85,17 @@ export function NewInspectionScreen() {
     setLocationError(null);
     setManual(true);
   }, [picked]);
+
+  // The point the inspection would be saved at, used to look for inspections already there.
+  const manualLatitude = manual ? parseCoordinate(manualLat, 90) : null;
+  const manualLongitude = manual ? parseCoordinate(manualLng, 180) : null;
+  const point = manual
+    ? manualLatitude !== null && manualLongitude !== null
+      ? { latitude: manualLatitude, longitude: manualLongitude }
+      : null
+    : gps.status === 'ready'
+      ? { latitude: gps.fix.latitude, longitude: gps.fix.longitude }
+      : null;
 
   function chooseOnMap() {
     const latitude = manual ? parseCoordinate(manualLat, 90) : gps.status === 'ready' ? gps.fix.latitude : null;
@@ -201,7 +213,6 @@ export function NewInspectionScreen() {
             </AppText>
             <View style={styles.row}>
               <Button label="Retake" variant="secondary" icon="camera-outline" disabled={busy} onPress={() => addPhoto(takePhoto)} />
-              <Button label="Gallery" variant="secondary" icon="image-outline" disabled={busy} onPress={() => addPhoto(choosePhoto)} />
               <Button label="Remove" variant="quiet" disabled={busy} onPress={() => setPhoto(null)} />
             </View>
           </>
@@ -212,7 +223,6 @@ export function NewInspectionScreen() {
               Photograph the damage so it fills most of the frame.
             </AppText>
             <Button label="Take photo" variant="secondary" icon="camera-outline" fullWidth onPress={() => addPhoto(takePhoto)} />
-            <Button label="Choose from gallery" variant="secondary" icon="image-outline" fullWidth onPress={() => addPhoto(choosePhoto)} />
           </View>
         )}
         {photoError ? (
@@ -317,6 +327,13 @@ export function NewInspectionScreen() {
             {locationError}
           </AppText>
         ) : null}
+        <NearbyNotice
+          variant="inline"
+          latitude={point?.latitude ?? null}
+          longitude={point?.longitude ?? null}
+          category={category}
+          onOpen={(id) => navigation.navigate('InspectionDetail', { id })}
+        />
       </View>
 
       <SectionHeader label="Details (optional)" />

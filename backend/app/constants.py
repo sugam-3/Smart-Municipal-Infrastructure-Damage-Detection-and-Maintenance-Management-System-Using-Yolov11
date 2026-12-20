@@ -20,3 +20,5 @@ RUN_STATUSES = ("completed", "failed")
 
 TASK_STATUSES = ("pending", "assigned", "in_progress", "completed", "cancelled")
 TASK_PRIORITIES = ("low", "normal", "high", "urgent")
+# Result of the repair checks: all passed / a check failed / some checks could not be made.
+REPAIR_OUTCOMES = ("verified", "flagged", "needs_review")

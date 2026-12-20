@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { parseApiError } from '../../api/errors';
 import type { PickedPhoto } from '../../api/inspections';
-import { addTaskPhoto, changeTaskStatus, getTask, updateTask } from '../../api/tasks';
+import { addTaskPhoto, changeTaskStatus, getTask, updateTask, verifyTask } from '../../api/tasks';
 import type { Officer, TaskDetail } from '../../api/types';
 import {
   AppText,
@@ -22,6 +22,7 @@ import {
 } from '../../components';
 import { CATEGORY_LABEL, PRIORITY_LABEL } from '../../inspections/labels';
 import { choosePhoto, takePhoto, type PhotoResult } from '../../inspections/photo';
+import { readCurrentFix } from '../../location/useCurrentLocation';
 import type { RootStackParamList } from '../../navigation/types';
 import { colors, spacing } from '../../theme';
 import { confirm } from '../../utils/confirm';
@@ -110,7 +111,8 @@ export function TaskDetailScreen() {
     if (result.error) setActionError(result.error);
     if (result.photo) {
       const photo: PickedPhoto = result.photo;
-      await act('photo', () => addTaskPhoto(task.id, photo));
+      const place = await readCurrentFix(); // lets the server check the photo was taken at the damage
+      await act('photo', () => addTaskPhoto(task.id, photo, place));
     }
   };
 
@@ -254,6 +256,38 @@ export function TaskDetailScreen() {
                   </View>
                 </View>
               )}
+              {task.verification ? (
+                <View style={styles.gap}>
+                  <AppText variant="label">
+                    Repair check:{' '}
+                    {task.verification.outcome === 'verified'
+                      ? 'verified'
+                      : task.verification.outcome === 'flagged'
+                        ? 'flagged'
+                        : 'needs the engineer to look at the photos'}
+                  </AppText>
+                  {task.verification.checks.map((check) => (
+                    <View key={check.key}>
+                      <AppText color={check.status === 'failed' ? 'error' : 'textPrimary'}>
+                        {check.label}:{' '}
+                        {{ passed: 'passed', failed: 'failed', unknown: 'could not be told', not_available: 'not available yet' }[check.status]}
+                      </AppText>
+                      <AppText variant="meta" color="textSecondary">{check.detail}</AppText>
+                    </View>
+                  ))}
+                  <AppText variant="meta" color="textSecondary">
+                    The checks help the engineer; they never close or cancel a task by themselves.
+                  </AppText>
+                  {can('verify') ? (
+                    <Button
+                      label="Check again"
+                      variant="secondary"
+                      loading={busy === 'verify'}
+                      onPress={() => act('verify', () => verifyTask(task.id))}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
               {can('complete') && (
                 <View style={styles.gap}>
                   <TextField

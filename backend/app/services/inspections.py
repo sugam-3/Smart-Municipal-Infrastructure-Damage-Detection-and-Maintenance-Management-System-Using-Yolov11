@@ -1,6 +1,7 @@
 """Inspection rules: who may see, change and review one."""
 from uuid import uuid4
 
+from flask import current_app
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -8,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models import Inspection, MaintenanceTask
 from app.services import audit
+from app.services import measurement, rules, summary, surroundings
 from app.services import detection as detection_service
 from app.services import reports as report_service
 from app.services import images as image_service
@@ -54,6 +56,12 @@ def view(user, inspection):
     }
     data["tasks"] = tasks
     data["images"] = inspection.images
+    data["calibration"] = measurement.describe(inspection)
+    data["priority"] = rules.priority(inspection)
+    data["context"] = surroundings.describe(inspection)
+    data["context_available"] = current_app.config["OSM_CONTEXT_ENABLED"]
+    data["summary"] = summary.describe(inspection)
+    data["llm_available"] = current_app.config["LLM_DRAFT_ENABLED"]
     data["can_edit"] = (
         _is_owner_or_admin(user, inspection) and inspection.status != "reviewed"
     )
@@ -231,5 +239,37 @@ def review_inspection(user, inspection_id, outcome, remarks=None):
     report_service.create_snapshot(user, inspection)
     audit.record(user, "inspection_reviewed", "inspection", inspection.id,
                  {"outcome": outcome})
+    db.session.commit()
+    return view(user, inspection)
+
+
+def set_scale(user, inspection_id, **mark):
+    inspection = _find(inspection_id, lock=True)
+    measurement.set_scale(user, inspection, **mark)
+    db.session.commit()
+    return view(user, inspection)
+
+
+def fetch_context(user, inspection_id):
+    inspection = _find(inspection_id, lock=True)
+    surroundings.fetch(user, inspection)
+    db.session.commit()
+    return view(user, inspection)
+
+
+def draft_summary(user, inspection_id):
+    return summary.draft(user, _find(inspection_id))
+
+
+def save_summary(user, inspection_id, text, source):
+    inspection = _find(inspection_id, lock=True)
+    summary.save(user, inspection, text, source)
+    db.session.commit()
+    return view(user, inspection)
+
+
+def clear_scale(user, inspection_id):
+    inspection = _find(inspection_id, lock=True)
+    measurement.clear_scale(user, inspection)
     db.session.commit()
     return view(user, inspection)

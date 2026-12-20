@@ -5,6 +5,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import selectinload
 
 from app.extensions import db
+from app.services import measurement, rules, surroundings
 from app.models import Inspection, MaintenanceTask, Report
 from app.utils.errors import ApiError
 from app.utils.pagination import paginate
@@ -21,9 +22,37 @@ def _person(user):
     return {"id": user.id, "full_name": user.full_name} if user else None
 
 
+def _scale_snapshot(inspection):
+    scale = measurement.describe(inspection)
+    if scale is None:
+        return None
+    return {
+        "length_mm": scale["length_mm"],
+        "length_px": scale["length_px"],
+        "mm_per_px": scale["mm_per_px"],
+        "set_by": _person(scale["set_by"]),
+        "set_at": _iso(scale["set_at"]),
+    }
+
+
+def _context_snapshot(inspection):
+    context = surroundings.describe(inspection)
+    if context is None:
+        return None
+    return {**context, "fetched_at": _iso(context["fetched_at"])}
+
+
+def _summary_snapshot(inspection):
+    if not inspection.summary_text:
+        return None
+    return {"text": inspection.summary_text, "ai_assisted": inspection.summary_ai_assisted,
+            "by": _person(inspection.summarised_by), "at": _iso(inspection.summary_at)}
+
+
 def build_snapshot(inspection):
     runs = inspection.detection_runs
     run = runs[-1] if runs else None
+    scale = measurement.mm_per_px(inspection)
     detection = None
     if run:
         detection = {
@@ -39,6 +68,8 @@ def build_snapshot(inspection):
                     "class_name": d.class_name,
                     "confidence": float(d.confidence),
                     "bbox": {"x1": d.x1, "y1": d.y1, "x2": d.x2, "y2": d.y2},
+                    "size_mm": measurement.box_size_mm(scale, d.x1, d.y1, d.x2, d.y2),
+                    "area_mm2": measurement.polygon_area_mm2(scale, d.polygon_json),
                     "severity": d.severity,
                     "system_severity": d.system_severity,
                     "severity_source": d.severity_source,
@@ -80,6 +111,10 @@ def build_snapshot(inspection):
         "engineer": _person(inspection.engineer),
         "status": inspection.status,
         "overall_severity": inspection.overall_severity,
+        "scale": _scale_snapshot(inspection),
+        "priority": rules.priority(inspection),
+        "context": _context_snapshot(inspection),
+        "summary": _summary_snapshot(inspection),
         "detection": detection,
         "review": review,
         "generated_at": _iso(utcnow()),

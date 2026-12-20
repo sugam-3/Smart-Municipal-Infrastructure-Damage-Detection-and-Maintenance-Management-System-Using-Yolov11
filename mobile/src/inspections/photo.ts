@@ -29,7 +29,7 @@ export async function takePhoto(): Promise<PhotoResult> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) {
     return {
-      error: 'Camera access is turned off. Allow it in Settings, or choose a photo from the gallery.',
+      error: 'Camera access is turned off. Allow it in Settings to take a photo.',
     };
   }
   return fromResult(await ImagePicker.launchCameraAsync(OPTIONS));

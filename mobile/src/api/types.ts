@@ -22,6 +22,52 @@ export type InspectionImage = {
   url: string;
 };
 
+/** The scale marked on the photo: two points a known real distance apart. */
+export type Calibration = {
+  /** Pixels of the stored photo, origin at the top left. */
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  length_mm: number;
+  length_px: number;
+  mm_per_px: number;
+  set_by: Person | null;
+  set_at: string;
+};
+
+/** Roads and places near the damage, from OpenStreetMap. */
+export type SurroundingsContext = {
+  source: string;
+  road_radius_m: number;
+  place_radius_m: number;
+  road: { class: string; name: string | null } | null;
+  places: { kind: string; name: string | null; distance_m: number }[];
+  fetched_at: string;
+};
+
+/** The engineer's saved summary. */
+export type SavedSummary = {
+  text: string;
+  /** True when the starting draft came from Gemini (an outside AI service). */
+  ai_assisted: boolean;
+  by: Person | null;
+  at: string;
+};
+
+export type SummaryDraft = { text: string; source: 'template' | 'gemini'; note: string | null };
+
+/** Score from the rules engine, with the points behind it. */
+export type Priority = {
+  score: number;
+  level: 'low' | 'normal' | 'high' | 'urgent';
+  /** 'mm' when severity was judged on real size, otherwise the share of the photo. */
+  basis: 'mm' | 'photo_share';
+  bands_status: string;
+  has_context: boolean;
+  factors: { name: string; points: number; note: string }[];
+};
+
 export type Inspection = {
   id: number;
   reference_code: string;
@@ -44,6 +90,14 @@ export type Inspection = {
   reviewer: Person | null;
   reviewed_at: string | null;
   images: InspectionImage[];
+  calibration: Calibration | null;
+  priority: Priority | null;
+  context: SurroundingsContext | null;
+  /** False when the lookup is switched off on the server. */
+  context_available: boolean;
+  summary: SavedSummary | null;
+  /** False when Gemini is not set up on the server; drafts then come from a template. */
+  llm_available: boolean;
   tasks: { id: number; reference_code: string; status: string; priority: string }[];
   can_edit: boolean;
   can_review: boolean;
@@ -59,6 +113,12 @@ export type Detection = {
   /** What the rules gave, before any change by an engineer. */
   system_severity: 'Low' | 'Medium' | 'High' | 'Critical';
   severity_source: 'rule' | 'engineer';
+  /** Width and height of the box in millimetres; null until a scale is set on the photo. */
+  size_mm: { width_mm: number; height_mm: number } | null;
+  /** Outline from a segmentation model; null for a box-only detector. */
+  polygon: [number, number][] | null;
+  /** Area of the outline in square millimetres, when there is an outline and a scale. */
+  area_mm2: number | null;
 };
 
 export type DetectionResult = {
@@ -142,6 +202,16 @@ export type TaskSummary = {
   };
   officer: Person | null;
   created_at: string;
+  /** Set once the task is completed: verified, flagged (a check failed) or needs_review. */
+  verification_outcome: 'verified' | 'flagged' | 'needs_review' | null;
+};
+
+/** One of the checks made on a finished repair. */
+export type RepairCheck = {
+  key: string;
+  label: string;
+  status: 'passed' | 'failed' | 'unknown' | 'not_available';
+  detail: string;
 };
 
 export type TaskDetail = TaskSummary & {
@@ -153,7 +223,8 @@ export type TaskDetail = TaskSummary & {
   approver: Person | null;
   history: { from_status: string | null; to_status: string; note: string | null; user: Person; created_at: string }[];
   images: InspectionImage[];
-  /** What this person may do next: start, complete, add_photo, assign, reassign, edit, cancel. */
+  verification: { outcome: NonNullable<TaskSummary['verification_outcome']>; checks: RepairCheck[]; verified_at: string } | null;
+  /** What this person may do next: start, complete, add_photo, assign, reassign, edit, cancel, verify. */
   allowed_actions: string[];
 };
 
@@ -244,4 +315,16 @@ export type ReportDetail = ReportSummary & {
     } | null;
     generated_at: string;
   };
+};
+
+/** An inspection already recorded close to a point (GET /inspections/nearby). */
+export type NearbyInspection = {
+  id: number;
+  reference_code: string;
+  category: 'road' | 'building' | 'bridge';
+  status: Inspection['status'];
+  overall_severity: Inspection['overall_severity'];
+  address: string | null;
+  created_at: string;
+  distance_m: number;
 };

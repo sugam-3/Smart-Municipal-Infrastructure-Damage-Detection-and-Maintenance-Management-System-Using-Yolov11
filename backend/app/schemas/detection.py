@@ -12,6 +12,11 @@ class BoxSchema(Schema):
     y2 = fields.Integer()
 
 
+class SizeSchema(Schema):
+    width_mm = fields.Integer()
+    height_mm = fields.Integer()
+
+
 class DetectionSchema(Schema):
     id = fields.Integer()
     class_name = fields.String()
@@ -20,6 +25,11 @@ class DetectionSchema(Schema):
     severity = fields.String()
     system_severity = fields.String()
     severity_source = fields.String()
+    # Size of the box in millimetres; null until a scale is set on the photo.
+    size_mm = fields.Nested(SizeSchema, allow_none=True)
+    # Outline [[x, y], ...] from a segmentation model, and its area when a scale is set.
+    polygon = fields.List(fields.List(fields.Integer()), allow_none=True)
+    area_mm2 = fields.Integer(allow_none=True)
 
 
 class ModelSchema(Schema):

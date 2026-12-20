@@ -28,15 +28,46 @@ class Config:
 
         # Two inspections of one category closer than this are flagged as possible duplicates.
         self.DUPLICATE_RADIUS_M = 15
+        # A repair photo must be taken this close to the damage (draft value, see docs/PHASE8_PLAN.md).
+        self.REPAIR_RADIUS_M = 50
 
-        # "mock" makes up results; the trained model will add "yolo" later.
+        # "mock" makes up results. "yolo" runs the trained model in YOLO_MODEL_PATH (see
+        # docs/AI_INTEGRATION.md); it is refused until that file exists.
         self.DETECTION_PROVIDER = os.environ.get("DETECTION_PROVIDER", "mock")
-        if self.DETECTION_PROVIDER != "mock":
-            raise RuntimeError("DETECTION_PROVIDER must be mock until the model is integrated.")
+        if self.DETECTION_PROVIDER not in ("mock", "yolo"):
+            raise RuntimeError("DETECTION_PROVIDER must be mock or yolo.")
+        self.YOLO_MODEL_PATH = os.environ.get("YOLO_MODEL_PATH", "")
+        self.YOLO_CONFIDENCE = float(os.environ.get("YOLO_CONFIDENCE", "0.25"))
+        if not 0 < self.YOLO_CONFIDENCE < 1:
+            raise RuntimeError("YOLO_CONFIDENCE must be between 0 and 1.")
+        if self.DETECTION_PROVIDER == "yolo" and not os.path.isfile(self.YOLO_MODEL_PATH):
+            raise RuntimeError(
+                "DETECTION_PROVIDER=yolo needs YOLO_MODEL_PATH to point to a trained .pt file. "
+                "Until a model exists, use DETECTION_PROVIDER=mock."
+            )
         # normal, no_damage or failed: lets the app's empty and error screens be tested.
         self.MOCK_DETECTION_MODE = os.environ.get("MOCK_DETECTION_MODE", "normal")
         if self.MOCK_DETECTION_MODE not in ("normal", "no_damage", "failed"):
             raise RuntimeError("MOCK_DETECTION_MODE must be normal, no_damage or failed.")
+
+        # Surroundings from OpenStreetMap (Overpass). Off until switched on in .env, because it
+        # sends the damage's coordinates to a public outside service.
+        self.OSM_CONTEXT_ENABLED = os.environ.get("OSM_CONTEXT_ENABLED", "false").lower() == "true"
+        self.OVERPASS_URL = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+        self.OVERPASS_TIMEOUT_S = 10
+
+        # Optional wording help from Gemini. The summary feature works without it (a plain
+        # template is used). The key is read from the environment only and is never sent to
+        # the app. Needs GEMINI_API_KEY and GEMINI_MODEL (copy a model name from Google AI Studio).
+        self.GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+        self.GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "")
+        self.GEMINI_URL = os.environ.get(
+            "GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/models")
+        self.GEMINI_TIMEOUT_S = 20
+        self.LLM_DRAFT_ENABLED = (
+            os.environ.get("LLM_DRAFT_ENABLED", "false").lower() == "true"
+            and bool(self.GEMINI_API_KEY) and bool(self.GEMINI_MODEL)
+        )
 
         # Repeated wrong passwords are slowed down (see middleware/throttle.py).
         self.LOGIN_MAX_FAILURES = 5  # per email and address

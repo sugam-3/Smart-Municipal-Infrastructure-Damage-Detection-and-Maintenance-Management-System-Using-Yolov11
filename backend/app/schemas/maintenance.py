@@ -5,7 +5,14 @@ from marshmallow import Schema, ValidationError, fields, pre_load, validate, val
 
 from app import constants as c
 from app.schemas.common import PageMeta, PageQuery, UtcDateTime
-from app.schemas.inspection import ImageSchema, PersonSchema, TextInput
+from app.schemas.inspection import (
+    ImageSchema,
+    PersonSchema,
+    TextInput,
+    accuracy_rule,
+    latitude_rule,
+    longitude_rule,
+)
 from app.utils.time import utcnow
 
 priority_rule = validate.OneOf(c.TASK_PRIORITIES)
@@ -93,6 +100,32 @@ class HistorySchema(Schema):
     created_at = UtcDateTime()
 
 
+class RepairPhotoForm(Schema):
+    """Where the phone was when the repair photo was added. Optional, but both or neither."""
+
+    latitude = fields.Float(validate=latitude_rule)
+    longitude = fields.Float(validate=longitude_rule)
+    gps_accuracy_m = fields.Float(validate=accuracy_rule)
+
+    @validates_schema
+    def both_or_neither(self, data, **kwargs):
+        if ("latitude" in data) != ("longitude" in data):
+            raise ValidationError("Send latitude and longitude together.", "latitude")
+
+
+class RepairCheckSchema(Schema):
+    key = fields.String()
+    label = fields.String()
+    status = fields.String()
+    detail = fields.String()
+
+
+class VerificationSchema(Schema):
+    outcome = fields.String()
+    checks = fields.List(fields.Nested(RepairCheckSchema))
+    verified_at = UtcDateTime()
+
+
 class TaskSchema(Schema):
     """One row in a list."""
 
@@ -104,6 +137,8 @@ class TaskSchema(Schema):
     inspection = fields.Nested(TaskInspectionSchema)
     officer = fields.Nested(PersonSchema, allow_none=True)
     created_at = UtcDateTime()
+    # verified, flagged or needs_review once completed; empty before.
+    verification_outcome = fields.String(allow_none=True)
 
 
 class TaskDetailSchema(TaskSchema):
@@ -115,6 +150,7 @@ class TaskDetailSchema(TaskSchema):
     approver = fields.Nested(PersonSchema, allow_none=True)
     history = fields.List(fields.Nested(HistorySchema))
     images = fields.List(fields.Nested(ImageSchema))
+    verification = fields.Nested(VerificationSchema, allow_none=True)
     # What the signed-in user can do next, so the app can show the right buttons.
     allowed_actions = fields.List(fields.String())
 

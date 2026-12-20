@@ -3,6 +3,14 @@ import { colors } from '../theme';
 const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist';
 
 /**
+ * Map tiles. The default is the public OpenStreetMap server, which is fine for development
+ * and a demo but not for heavy use (https://operations.osmfoundation.org/policies/tiles/).
+ * To use another provider, set EXPO_PUBLIC_TILE_URL in mobile/.env, for example
+ * https://tiles.example.com/{z}/{x}/{y}.png, and keep its attribution requirements.
+ */
+const TILE_URL = process.env.EXPO_PUBLIC_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/**
  * The page shown inside the map view. Leaflet draws OpenStreetMap tiles; the
  * app only sends it markers and listens to what the person taps.
  * `mode` is baked in so the page never has to guess what it is for.
@@ -40,7 +48,7 @@ ${mode === 'picker' ? '<div id="cross"><i class="h"></i><i class="v"></i></div>'
   if (!window.L) { send({ type: 'ready' }); return; }
 
   var map = L.map('map', { zoomControl: true, attributionControl: false }).setView([27.7172, 85.324], 13);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  L.tileLayer(${JSON.stringify(TILE_URL)}, { maxZoom: 19 }).addTo(map);
   L.control.attribution({ prefix: false }).addAttribution('\\u00A9 OpenStreetMap contributors').addTo(map);
 
   var layer = L.layerGroup().addTo(map);

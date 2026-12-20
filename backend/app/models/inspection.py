@@ -22,6 +22,20 @@ class Inspection(db.Model):
         db.CheckConstraint("latitude BETWEEN -90 AND 90", name="latitude_range"),
         db.CheckConstraint("longitude BETWEEN -180 AND 180", name="longitude_range"),
         db.CheckConstraint("ward_no > 0", name="ward_positive"),
+        # The scale is either fully set or not set at all.
+        db.CheckConstraint(
+            "(calibration_x1 IS NULL) = (calibration_y1 IS NULL)"
+            " AND (calibration_x1 IS NULL) = (calibration_x2 IS NULL)"
+            " AND (calibration_x1 IS NULL) = (calibration_y2 IS NULL)"
+            " AND (calibration_x1 IS NULL) = (calibration_length_mm IS NULL)"
+            " AND (calibration_x1 IS NULL) = (calibration_by IS NULL)"
+            " AND (calibration_x1 IS NULL) = (calibration_at IS NULL)",
+            name="calibration_complete",
+        ),
+        db.CheckConstraint(
+            "calibration_length_mm IS NULL OR calibration_length_mm > 0",
+            name="calibration_length_positive",
+        ),
         db.Index(None, "engineer_id", "created_at"),
         db.Index(None, "status", "overall_severity"),
         db.Index(None, "latitude", "longitude"),
@@ -49,6 +63,24 @@ class Inspection(db.Model):
     reviewed_by = user_fk(nullable=True)
     reviewed_at = db.Column(db.DateTime)
 
+    # Scale for measuring: two points marked on the inspection photo (pixels of the stored
+    # photo) that are a known real distance apart, such as the ends of a ruler.
+    calibration_x1 = db.Column(db.Integer)
+    calibration_y1 = db.Column(db.Integer)
+    calibration_x2 = db.Column(db.Integer)
+    calibration_y2 = db.Column(db.Integer)
+    calibration_length_mm = db.Column(db.Numeric(8, 1))
+    calibration_by = user_fk(nullable=True)
+    calibration_at = db.Column(db.DateTime)
+    # Roads and places nearby, from OpenStreetMap (see services/surroundings.py).
+    context_json = db.Column(db.JSON)
+    context_fetched_at = db.Column(db.DateTime)
+    # The engineer's written summary. ai_assisted records that the starting draft came from Gemini.
+    summary_text = db.Column(db.Text)
+    summary_ai_assisted = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    summary_by = user_fk(nullable=True)
+    summary_at = db.Column(db.DateTime)
+
     # Sent by the app so a retried upload does not create a second inspection.
     client_request_id = db.Column(db.String(36), unique=True)
     captured_at = db.Column(db.DateTime, nullable=False, default=utcnow)
@@ -58,6 +90,8 @@ class Inspection(db.Model):
 
     engineer = db.relationship("User", foreign_keys=[engineer_id])
     reviewer = db.relationship("User", foreign_keys=[reviewed_by])
+    calibrated_by = db.relationship("User", foreign_keys=[calibration_by])
+    summarised_by = db.relationship("User", foreign_keys=[summary_by])
     images = db.relationship("Image", back_populates="inspection")
     detection_runs = db.relationship(
         "DetectionRun", back_populates="inspection", order_by="DetectionRun.id"
@@ -82,6 +116,11 @@ class Image(db.Model):
         db.CheckConstraint(
             "(inspection_id IS NULL) <> (task_id IS NULL)", name="one_owner"
         ),
+        db.CheckConstraint(
+            "(latitude IS NULL) = (longitude IS NULL)"
+            " AND (latitude IS NULL OR (latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180))",
+            name="photo_location_valid",
+        ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -95,6 +134,10 @@ class Image(db.Model):
     height = db.Column(db.Integer, nullable=False)
     sha256 = db.Column(db.String(64), nullable=False)
     uploaded_by = user_fk()
+    # Where the phone was when a repair photo was added (optional; see services/repair_check.py).
+    latitude = db.Column(db.Numeric(9, 6))
+    longitude = db.Column(db.Numeric(9, 6))
+    gps_accuracy_m = db.Column(db.Numeric(8, 2))
     created_at = created_at_column()
 
     inspection = db.relationship("Inspection", back_populates="images")

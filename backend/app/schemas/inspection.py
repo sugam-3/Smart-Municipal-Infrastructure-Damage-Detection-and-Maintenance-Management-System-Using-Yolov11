@@ -160,6 +160,95 @@ class InspectionSchema(Schema):
     created_at = UtcDateTime()
 
 
+class CalibrationSchema(Schema):
+    """The scale marked on the photo."""
+
+    x1 = fields.Integer()
+    y1 = fields.Integer()
+    x2 = fields.Integer()
+    y2 = fields.Integer()
+    length_mm = fields.Float()
+    length_px = fields.Float()
+    mm_per_px = fields.Float()
+    set_by = fields.Nested(PersonSchema, allow_none=True)
+    set_at = UtcDateTime()
+
+
+class PriorityFactorSchema(Schema):
+    name = fields.String()
+    points = fields.Integer()
+    note = fields.String()
+
+
+class PrioritySchema(Schema):
+    """Priority score from the rules engine, with the points behind it."""
+
+    score = fields.Integer()
+    level = fields.String()
+    basis = fields.String()
+    bands_status = fields.String()
+    has_context = fields.Boolean()
+    factors = fields.List(fields.Nested(PriorityFactorSchema))
+
+
+class ContextPlaceSchema(Schema):
+    kind = fields.String()
+    name = fields.String(allow_none=True)
+    distance_m = fields.Integer()
+
+
+class ContextRoadSchema(Schema):
+    # "class" is a Python keyword, so the stored key is read through a method.
+    name = fields.String(allow_none=True)
+    road_class = fields.Method("get_class", data_key="class")
+
+    def get_class(self, obj):
+        return obj["class"]
+
+
+class ContextSchema(Schema):
+    """Roads and places near the damage, from OpenStreetMap."""
+
+    source = fields.String()
+    road_radius_m = fields.Integer()
+    place_radius_m = fields.Integer()
+    road = fields.Nested(ContextRoadSchema, allow_none=True)
+    places = fields.List(fields.Nested(ContextPlaceSchema))
+    fetched_at = UtcDateTime()
+
+
+class SummarySchema(Schema):
+    """The engineer's saved summary."""
+
+    text = fields.String()
+    ai_assisted = fields.Boolean()
+    by = fields.Nested(PersonSchema, allow_none=True)
+    at = UtcDateTime()
+
+
+class SummaryInput(Schema):
+    text = fields.String(required=True)
+    source = fields.String(required=True, validate=validate.OneOf(("template", "gemini", "written")))
+
+
+class SummaryDraftSchema(Schema):
+    text = fields.String()
+    source = fields.String()
+    note = fields.String(allow_none=True)
+
+
+class SummaryDraftResponse(Schema):
+    data = fields.Nested(SummaryDraftSchema)
+
+
+class CalibrationInput(Schema):
+    x1 = fields.Integer(required=True, validate=validate.Range(min=0, max=100000))
+    y1 = fields.Integer(required=True, validate=validate.Range(min=0, max=100000))
+    x2 = fields.Integer(required=True, validate=validate.Range(min=0, max=100000))
+    y2 = fields.Integer(required=True, validate=validate.Range(min=0, max=100000))
+    length_mm = fields.Float(required=True)
+
+
 class ImageSchema(Schema):
     id = fields.Integer()
     kind = fields.String()
@@ -182,6 +271,14 @@ class InspectionDetailSchema(InspectionSchema):
     reviewed_at = UtcDateTime(allow_none=True)
     updated_at = UtcDateTime()
     images = fields.List(fields.Nested(ImageSchema))
+    calibration = fields.Nested(CalibrationSchema, allow_none=True)
+    priority = fields.Nested(PrioritySchema, allow_none=True)
+    context = fields.Nested(ContextSchema, allow_none=True)
+    # False when the lookup is switched off in backend/.env, so the app hides its button.
+    context_available = fields.Boolean()
+    summary = fields.Nested(SummarySchema, allow_none=True)
+    # False when Gemini is not configured: drafts still work, from a plain template.
+    llm_available = fields.Boolean()
     tasks = fields.List(fields.Nested(TaskSummarySchema))
     # What the signed-in user may do, so the app can hide buttons.
     can_edit = fields.Boolean()

@@ -52,6 +52,8 @@ class Detection(db.Model):
     y1 = db.Column(db.Integer, nullable=False)
     x2 = db.Column(db.Integer, nullable=False)
     y2 = db.Column(db.Integer, nullable=False)
+    # Outline of the damage, [[x, y], ...] in the same pixels. Empty for a box-only detector.
+    polygon_json = db.Column(db.JSON)
     severity = db.Column(db.String(10), nullable=False)  # current value
     system_severity = db.Column(db.String(10), nullable=False)  # what rules gave
     severity_source = db.Column(db.String(10), nullable=False, default="rule")

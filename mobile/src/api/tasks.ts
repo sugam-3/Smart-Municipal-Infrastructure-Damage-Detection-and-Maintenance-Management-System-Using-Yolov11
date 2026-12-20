@@ -43,8 +43,16 @@ export async function changeTaskStatus(
   return response.data.data;
 }
 
-export async function addTaskPhoto(id: number, photo: PickedPhoto): Promise<TaskDetail> {
+/** The phone's position when the photo was added, if it could be read. */
+export type PhotoPlace = { latitude: number; longitude: number; accuracy: number | null };
+
+export async function addTaskPhoto(id: number, photo: PickedPhoto, place?: PhotoPlace | null): Promise<TaskDetail> {
   const form = new FormData();
+  if (place) {
+    form.append('latitude', String(place.latitude));
+    form.append('longitude', String(place.longitude));
+    if (place.accuracy !== null) form.append('gps_accuracy_m', String(place.accuracy));
+  }
   await appendPhoto(form, photo);
   const response = await api.post<{ data: TaskDetail }>(`/maintenance/${id}/images`, form, {
     headers: Platform.OS === 'web' ? undefined : { 'Content-Type': 'multipart/form-data' },
@@ -59,4 +67,9 @@ export async function listOfficers(): Promise<Officer[]> {
 
 export async function getMaintenanceDashboard(): Promise<MaintenanceDashboard> {
   return (await api.get<{ data: MaintenanceDashboard }>('/dashboard/maintenance')).data.data;
+}
+
+/** Engineer or administrator: make the repair checks again. */
+export async function verifyTask(id: number): Promise<TaskDetail> {
+  return (await api.post<{ data: TaskDetail }>(`/maintenance/${id}/verify`)).data.data;
 }

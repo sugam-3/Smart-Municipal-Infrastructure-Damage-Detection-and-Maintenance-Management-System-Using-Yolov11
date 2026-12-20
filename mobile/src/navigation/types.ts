@@ -11,6 +11,7 @@ export type RootStackParamList = {
   NewInspection: { picked?: { latitude: number; longitude: number } } | undefined;
   PickLocation: { latitude?: number; longitude?: number } | undefined;
   InspectionDetail: { id: number; justSaved?: boolean };
+  SetScale: { id: number };
   TaskDetail: { id: number };
   UserDetail: { id: number };
   Reports: undefined;

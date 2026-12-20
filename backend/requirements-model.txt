@@ -1,0 +1,2 @@
+# Only needed when DETECTION_PROVIDER=yolo. Large (installs PyTorch); not part of the normal setup.
+ultralytics

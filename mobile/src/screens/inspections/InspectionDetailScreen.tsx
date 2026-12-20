@@ -6,13 +6,14 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useAuth } from '../../auth/AuthContext';
 import { parseApiError } from '../../api/errors';
 import { listReportVersions } from '../../api/reports';
-import { getDetections, getInspection, retryDetection, reviewInspection } from '../../api/inspections';
+import { draftSummary, fetchContext, getDetections, getInspection, retryDetection, reviewInspection, saveSummary } from '../../api/inspections';
 import type { DetectionResult, Inspection, ReportSummary } from '../../api/types';
 import {
   AppText,
   Button,
   FormMessage,
   ListRow,
+  NearbyNotice,
   Screen,
   ScreenHeader,
   SectionHeader,
@@ -68,6 +69,14 @@ export function InspectionDetailScreen() {
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [retryBusy, setRetryBusy] = useState(false);
+  const [contextBusy, setContextBusy] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [summaryText, setSummaryText] = useState('');
+  const [summarySource, setSummarySource] = useState<'template' | 'gemini' | 'written'>('written');
+  const [summaryNote, setSummaryNote] = useState<string | null>(null);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [contextError, setContextError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -120,6 +129,63 @@ export function InspectionDetailScreen() {
       setReviewError(parseApiError(failure).message);
     } finally {
       setReviewBusy(false);
+    }
+  };
+
+  const checkSurroundings = async () => {
+    if (!inspection) return;
+    setContextBusy(true);
+    setContextError(null);
+    try {
+      await fetchContext(inspection.id);
+      await load();
+    } catch (failure) {
+      setContextError(parseApiError(failure).message);
+    } finally {
+      setContextBusy(false);
+    }
+  };
+
+  const startSummary = async (fromDraft: boolean) => {
+    if (!inspection) return;
+    setSummaryError(null);
+    if (!fromDraft && inspection.summary) {
+      setSummaryText(inspection.summary.text);
+      setSummarySource(inspection.summary.ai_assisted ? 'gemini' : 'written');
+      setSummaryNote(null);
+      setSummaryOpen(true);
+      return;
+    }
+    setSummaryBusy(true);
+    try {
+      const draft = await draftSummary(inspection.id);
+      setSummaryText(draft.text);
+      setSummarySource(draft.source);
+      setSummaryNote(draft.note);
+      setSummaryOpen(true);
+    } catch (failure) {
+      setSummaryError(parseApiError(failure).message);
+    } finally {
+      setSummaryBusy(false);
+    }
+  };
+
+  const submitSummary = async () => {
+    if (!inspection) return;
+    if (summaryText.trim().length < 10) {
+      setSummaryError('Write at least 10 characters.');
+      return;
+    }
+    setSummaryBusy(true);
+    setSummaryError(null);
+    try {
+      await saveSummary(inspection.id, summaryText.trim(), summarySource);
+      setSummaryOpen(false);
+      await load();
+    } catch (failure) {
+      setSummaryError(parseApiError(failure).message);
+    } finally {
+      setSummaryBusy(false);
     }
   };
 
@@ -216,6 +282,8 @@ export function InspectionDetailScreen() {
               title={`${index + 1}. ${d.class_name}`}
               meta={
                 `Confidence ${Math.round(d.confidence * 100)}%` +
+                (d.size_mm ? `. About ${d.size_mm.width_mm} × ${d.size_mm.height_mm} mm` : '') +
+                (d.area_mm2 ? `, area about ${(d.area_mm2 / 100).toFixed(0)} cm²` : '') +
                 (d.severity_source === 'engineer' ? `. Changed by engineer (rules gave ${d.system_severity})` : '')
               }
               right={<SeverityIndicator severity={d.severity} />}
@@ -227,6 +295,133 @@ export function InspectionDetailScreen() {
               Tap a detection to change its severity.
             </AppText>
           )}
+
+          {inspection.priority ? (
+            <View style={styles.gap}>
+              <Fact label="Priority">
+                <AppText>
+                  {inspection.priority.level.charAt(0).toUpperCase() + inspection.priority.level.slice(1)}
+                  {' '}(score {inspection.priority.score} of 100)
+                </AppText>
+              </Fact>
+              <AppText variant="meta" color="textSecondary">
+                {inspection.priority.basis === 'mm'
+                  ? 'Severity is judged on the measured size.'
+                  : 'Severity is judged on how much of the photo the damage covers. Set a scale to judge it on real size.'}
+                {' '}The severity bands are a draft until they are confirmed.
+              </AppText>
+              {inspection.context ? (
+                <AppText variant="meta" color="textSecondary">
+                  Surroundings: {inspection.context.road
+                    ? `${inspection.context.road.class.replace('_', ' ')} road${inspection.context.road.name ? ` (${inspection.context.road.name})` : ''}`
+                    : 'no mapped road at this spot'}
+                  {inspection.context.places.length > 0
+                    ? `; nearby: ${inspection.context.places.map((p) => `${p.kind} ${p.distance_m} m`).join(', ')}`
+                    : '; no school or hospital within ' + inspection.context.place_radius_m + ' m'}
+                  . From OpenStreetMap, which may be incomplete.
+                </AppText>
+              ) : null}
+              {contextError ? <FormMessage tone="error" message={contextError} /> : null}
+              {inspection.can_edit && inspection.context_available ? (
+                <Button
+                  label={inspection.context ? 'Refresh surroundings' : 'Check surroundings'}
+                  variant="secondary"
+                  icon="map-search-outline"
+                  loading={contextBusy}
+                  onPress={checkSurroundings}
+                />
+              ) : null}
+            </View>
+          ) : null}
+
+          {photo && result && result.status === 'completed' && (inspection.calibration || inspection.can_edit) ? (
+            <View style={styles.gap}>
+              {inspection.calibration ? (
+                <AppText variant="meta" color="textSecondary">
+                  Scale: a {inspection.calibration.length_mm} mm reference spans {Math.round(inspection.calibration.length_px)} px
+                  ({inspection.calibration.mm_per_px.toFixed(2)} mm per px)
+                  {inspection.calibration.set_by ? `, set by ${inspection.calibration.set_by.full_name}` : ''}. Sizes are the
+                  width and height of each box, and are approximate.
+                </AppText>
+              ) : detections.length > 0 ? (
+                <AppText variant="meta" color="textSecondary">
+                  Sizes in millimetres need a scale. Put a ruler or an A4 sheet next to the damage, then mark its two ends.
+                </AppText>
+              ) : null}
+              {inspection.can_edit && (inspection.calibration || detections.length > 0) ? (
+                <Button
+                  label={inspection.calibration ? 'Change scale' : 'Set scale'}
+                  variant="secondary"
+                  icon="ruler"
+                  onPress={() => navigation.navigate('SetScale', { id: inspection.id })}
+                />
+              ) : null}
+            </View>
+          ) : null}
+
+          {result && result.status === 'completed' && (inspection.summary || inspection.can_edit) ? (
+            <>
+              <SectionHeader label="Summary" />
+              {summaryOpen ? (
+                <View style={styles.gap}>
+                  <TextField
+                    label="Summary"
+                    value={summaryText}
+                    onChangeText={(text) => {
+                      setSummaryText(text);
+                      setSummaryError(null);
+                    }}
+                    multiline
+                    maxLength={2000}
+                    error={summaryError}
+                  />
+                  <AppText variant="meta" color="textSecondary">
+                    {summarySource === 'gemini'
+                      ? 'Drafted with Gemini, an outside AI service. Check every fact before you save.'
+                      : summarySource === 'template'
+                        ? 'Drafted from a template using the facts of this inspection. Edit it freely.'
+                        : 'Written by you.'}
+                    {summaryNote ? ` ${summaryNote}` : ''}
+                  </AppText>
+                  <Button label="Save summary" variant="secondary" loading={summaryBusy} onPress={submitSummary} />
+                  <Button label="Cancel" variant="quiet" onPress={() => setSummaryOpen(false)} />
+                </View>
+              ) : (
+                <View style={styles.gap}>
+                  {inspection.summary ? (
+                    <>
+                      <AppText>{inspection.summary.text}</AppText>
+                      <AppText variant="meta" color="textSecondary">
+                        {inspection.summary.ai_assisted
+                          ? 'Starting draft written with Gemini, then checked and saved'
+                          : 'Written and saved'}
+                        {inspection.summary.by ? ` by ${inspection.summary.by.full_name}` : ''}.
+                      </AppText>
+                    </>
+                  ) : (
+                    <AppText variant="meta" color="textSecondary">
+                      No summary yet. A draft is built from the facts of this inspection, and you edit it before saving.
+                    </AppText>
+                  )}
+                  {summaryError ? <FormMessage tone="error" message={summaryError} /> : null}
+                  {inspection.can_edit ? (
+                    <>
+                      <Button
+                        label={inspection.summary ? 'Edit summary' : 'Draft summary'}
+                        variant="secondary"
+                        icon="text-box-edit-outline"
+                        loading={summaryBusy}
+                        onPress={() => startSummary(!inspection.summary)}
+                      />
+                      {inspection.summary ? (
+                        <Button label="Replace with a new draft" variant="quiet" onPress={() => startSummary(true)} />
+                      ) : null}
+                    </>
+                  ) : null}
+                </View>
+              )}
+            </>
+          ) : null}
 
           <SectionHeader label="Review" />
           {inspection.status === 'reviewed' && inspection.review_outcome ? (
@@ -284,6 +479,17 @@ export function InspectionDetailScreen() {
               </AppText>
             </View>
           )}
+
+          {auth.status === 'signedIn' && auth.user.role !== 'officer' ? (
+            <NearbyNotice
+              variant="section"
+              latitude={Number(inspection.latitude)}
+              longitude={Number(inspection.longitude)}
+              category={inspection.category}
+              excludeId={inspection.id}
+              onOpen={(id) => navigation.push('InspectionDetail', { id })}
+            />
+          ) : null}
 
           <SectionHeader label="Details" />
           <Fact label={inspection.location_source === 'gps' ? 'Location (GPS)' : 'Location (entered manually)'}>

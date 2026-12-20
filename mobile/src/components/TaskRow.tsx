@@ -33,6 +33,11 @@ export function TaskRow({ task, showOfficer = false, onPress }: Props) {
         <AppText variant="meta" color="textSecondary" numberOfLines={1}>
           {task.inspection.reference_code} · {CATEGORY_LABEL[task.inspection.category]} · {place}
         </AppText>
+        {task.verification_outcome && task.verification_outcome !== 'verified' ? (
+          <AppText variant="label" color={task.verification_outcome === 'flagged' ? 'error' : 'warning'}>
+            {task.verification_outcome === 'flagged' ? 'Repair check: flagged' : 'Repair check: needs your review'}
+          </AppText>
+        ) : null}
         <AppText variant="meta" color={overdue ? 'error' : 'textSecondary'} numberOfLines={1}>
           {overdue ? `Overdue. ${due}` : due}
           {showOfficer ? ` · ${task.officer ? task.officer.full_name : 'No officer yet'}` : ''}

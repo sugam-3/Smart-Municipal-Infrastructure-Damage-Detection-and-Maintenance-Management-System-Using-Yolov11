@@ -14,6 +14,7 @@ import { TaskDetailScreen } from '../screens/tasks/TaskDetailScreen';
 import { TaskFormScreen } from '../screens/tasks/TaskFormScreen';
 import { PickLocationScreen } from '../screens/map/PickLocationScreen';
 import { InspectionDetailScreen } from '../screens/inspections/InspectionDetailScreen';
+import { ScaleScreen } from '../screens/inspections/ScaleScreen';
 import { NewInspectionScreen } from '../screens/inspections/NewInspectionScreen';
 import { DesignReferenceScreen } from '../screens/dev/DesignReferenceScreen';
 import { UnreachableScreen } from '../screens/UnreachableScreen';
@@ -53,6 +54,7 @@ export function RootNavigator() {
           <Stack.Screen name="NewInspection" component={NewInspectionScreen} />
           <Stack.Screen name="PickLocation" component={PickLocationScreen} />
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
+          <Stack.Screen name="SetScale" component={ScaleScreen} />
           <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
           <Stack.Screen name="TaskForm" component={TaskFormScreen} />
           <Stack.Screen name="ReportDetail" component={ReportDetailScreen} />
@@ -72,6 +74,7 @@ export function RootNavigator() {
           <Stack.Screen name="UserDetail" component={UserDetailScreen} />
           <Stack.Screen name="AuditLog" component={AuditLogScreen} />
           <Stack.Screen name="InspectionDetail" component={InspectionDetailScreen} />
+          <Stack.Screen name="SetScale" component={ScaleScreen} />
           <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
           <Stack.Screen name="TaskForm" component={TaskFormScreen} />
           <Stack.Screen name="ReportDetail" component={ReportDetailScreen} />

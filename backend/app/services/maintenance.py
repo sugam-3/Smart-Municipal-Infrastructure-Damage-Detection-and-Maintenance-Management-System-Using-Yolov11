@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from app.extensions import db
 from app.models import Image, Inspection, MaintenanceTask, TaskStatusHistory, User
-from app.services import audit
+from app.services import audit, repair_check, rules
 from app.services import images as image_service
 from app.utils.errors import ApiError
 from app.utils.pagination import paginate
@@ -41,6 +41,7 @@ def allowed_actions(user, task):
         "pending": ["assign", "edit", "cancel"],
         "assigned": ["reassign", "edit", "cancel"],
         "in_progress": ["edit", "add_photo", "cancel"],
+        "completed": ["verify"],
     }
     return actions.get(task.status, [])
 
@@ -49,8 +50,9 @@ def view(user, task):
     data = {name: getattr(task, name) for name in (
         "id", "reference_code", "status", "priority", "due_date", "inspection", "officer",
         "created_at", "instructions", "repair_remarks", "completed_at", "approved_at",
-        "creator", "approver", "history", "images",
+        "creator", "approver", "history", "images", "verification_outcome",
     )}
+    data["verification"] = repair_check.describe(task)
     data["allowed_actions"] = allowed_actions(user, task)
     return data
 
@@ -142,7 +144,8 @@ def create_task(user, data):
 
     task = MaintenanceTask(
         reference_code=f"TMP-{uuid4().hex[:16]}", inspection=inspection, created_by=user.id,
-        priority=data.get("priority") or PRIORITY_FOR.get(inspection.overall_severity, "normal"),
+        priority=data.get("priority") or (rules.priority(inspection) or {}).get("level")
+        or PRIORITY_FOR.get(inspection.overall_severity, "normal"),
         status="pending", instructions=data["instructions"], due_date=data["due_date"],
     )
     db.session.add(task)
@@ -213,12 +216,13 @@ def change_status(user, task_id, new, note=None, repair_remarks=None):
     if new == "completed":
         task.completed_at = utcnow()
         task.repair_remarks = repair_remarks
+        repair_check.run(user, task)
     audit.record(user, "task_status_changed", "task", task.id, {"to": new})
     db.session.commit()
     return view(user, task)
 
 
-def add_photo(user, task_id, upload):
+def add_photo(user, task_id, upload, location=None):
     photo = image_service.prepare(upload)  # refuse a bad file before locking anything
     task = _find(task_id, lock=True)
     if not (_is_assigned(user, task) or user.role in ("engineer", "admin")):
@@ -227,7 +231,11 @@ def add_photo(user, task_id, upload):
         raise ApiError(409, "not_in_progress", "Photos can be added while the task is in progress.")
     if _photo_count(task) >= MAX_REPAIR_PHOTOS:
         raise ApiError(409, "too_many_photos", f"A task can have at most {MAX_REPAIR_PHOTOS} photos.")
-    image = image_service.store(photo, user, kind="post_repair", task=task)
+    place = {}
+    if location and location.get("latitude") is not None:
+        place = {"latitude": location["latitude"], "longitude": location["longitude"],
+                 "gps_accuracy_m": location.get("gps_accuracy_m")}
+    image = image_service.store(photo, user, kind="post_repair", task=task, **place)
     audit.record(user, "task_photo_added", "task", task.id)
     try:
         db.session.commit()
@@ -235,4 +243,11 @@ def add_photo(user, task_id, upload):
         db.session.rollback()
         image_service.remove_file(image)
         raise
+    return view(user, task)
+
+
+def verify_again(user, task_id):
+    task = _find(task_id, lock=True)
+    repair_check.rerun(user, task)
+    db.session.commit()
     return view(user, task)

@@ -5,6 +5,7 @@ from app.middleware.auth import login_required, roles_required
 from app.routes.auth import SECURED
 from app.schemas.inspection import PhotoSchema
 from app.schemas.maintenance import (
+    RepairPhotoForm,
     StatusChangeSchema,
     TaskCreateSchema,
     TaskListResponse,
@@ -72,9 +73,19 @@ def change_status(data, task_id):
 
 @maintenance_bp.route("/<int:task_id>/images", methods=["POST"])
 @maintenance_bp.doc(security=SECURED)
+@maintenance_bp.arguments(RepairPhotoForm, location="form")
 @maintenance_bp.arguments(PhotoSchema, location="files")
 @maintenance_bp.response(201, TaskResponse)
 @login_required
-def add_photo(files, task_id):
-    """Add a photo of the finished repair"""
-    return {"data": task_service.add_photo(current_user, task_id, files["photo"])}
+def add_photo(form, files, task_id):
+    """Add a photo of the finished repair, with the phone's location if it has one"""
+    return {"data": task_service.add_photo(current_user, task_id, files["photo"], form)}
+
+
+@maintenance_bp.route("/<int:task_id>/verify", methods=["POST"])
+@maintenance_bp.doc(security=SECURED)
+@maintenance_bp.response(200, TaskResponse)
+@roles_required("engineer", "admin")
+def verify_again(task_id):
+    """Make the repair checks again on a completed task"""
+    return {"data": task_service.verify_again(current_user, task_id)}
